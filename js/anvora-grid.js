@@ -26,13 +26,13 @@
     var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, s = Math.max(x1 - x0, y1 - y0) / 2 || 1;
     return pts.map(function (p) { return [(p[0] - cx) / s, (p[1] - cy) / s]; });
   }
-  function pathInfo(pts) {
-    var seg = [], total = 0;
-    for (var i = 0; i < pts.length; i++) { var a = pts[i], b = pts[(i + 1) % pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push(l); total += l; }
-    return { pts: pts, seg: seg, total: total || 1 };
+  function pathInfo(pts, open) { // open = a line with two free ends (not joined back to the start)
+    var seg = [], total = 0, m = open ? pts.length - 1 : pts.length;
+    for (var i = 0; i < m; i++) { var a = pts[i], b = pts[(i + 1) % pts.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); seg.push(l); total += l; }
+    return { pts: pts, seg: seg, total: total || 1, open: !!open };
   }
-  function pointAt(P, u) { // u in [0,1) along the closed path; returns x, y and tangent angle
-    u = ((u % 1) + 1) % 1; var d = u * P.total, i = 0;
+  function pointAt(P, u) { // u along the path (0 = start, 1 = end); closed paths wrap round, open ones stop at the ends
+    u = P.open ? clamp01(u) : ((u % 1) + 1) % 1; var d = u * P.total, i = 0;
     while (i < P.seg.length - 1 && d > P.seg[i]) { d -= P.seg[i]; i++; }
     var a = P.pts[i], b = P.pts[(i + 1) % P.pts.length], k = P.seg[i] ? d / P.seg[i] : 0;
     return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, Math.atan2(b[1] - a[1], b[0] - a[0])];
@@ -93,7 +93,7 @@
         var imgs = st.imgs, n = st.count, P = st.path; if (!imgs.length || !P) return;
         var L = st.loop, p = ((t % L) + L) % L / L, ease = EASES[st.ease] || EASES.smooth;
         var M = Math.min(W, H), R = M / 2 * st.spread, cx = W / 2, cy = H / 2, ts = M * st.tileSize;
-        if (st.fit) ts = Math.min(ts, (P.total * R / n) * 1.12);  // fit: tiles sized to the outline, so any shape stays readable
+        if (st.fit) ts = Math.min(ts, (P.total * R / (P.open ? Math.max(1, n - 1) : n)) * 1.12);  // fit: tiles sized to the outline, so any shape stays readable
         ts = Math.max(8, Math.round(ts));
         if (st.guide) { // faint outline of the shape
           ctx.save(); ctx.strokeStyle = st.bg === 'dark' || st.bg === 'purple' ? 'rgba(255,255,255,.25)' : 'rgba(0,0,0,.15)'; ctx.lineWidth = Math.max(2, M * 0.003); ctx.setLineDash([M * 0.012, M * 0.012]);
@@ -101,9 +101,16 @@
         }
         var e = ease(p), list = [];
         for (var i = 0; i < n; i++) {
-          var base = i / n, u = base, rot = 0, sc = 1, a = 1, x, y, q;
+          // on an open line, tiles run from one end to the other; on a closed shape they are spaced all the way round
+          var base = P.open ? (n > 1 ? i / (n - 1) : 0.5) : i / n, u = base, rot = 0, sc = 1, a = 1, x, y, q;
           if (st.motion === 'spin') { q = pointAt(P, u); var ang = e * TAU * st.turns, ca = Math.cos(ang), sa = Math.sin(ang); x = q[0] * ca - q[1] * sa; y = q[0] * sa + q[1] * ca; rot = ang; }
-          else if (st.motion === 'orbit' || st.motion === 'follow') { q = pointAt(P, u + e * st.turns); x = q[0]; y = q[1]; if (st.motion === 'follow') { var q0 = pointAt(P, u); rot = q[2] - q0[2]; } }
+          else if (st.motion === 'orbit' || st.motion === 'follow') {
+            var uu = u + e * st.turns;
+            if (P.open) { // conveyor along an open line: tiles glide from start to end, fading out and back in at the ends
+              uu = (((i / n + e * st.turns) % 1) + 1) % 1; var edge = clamp01(Math.min(uu, 1 - uu) / 0.08); a = edge; sc = 0.6 + 0.4 * edge;
+            }
+            q = pointAt(P, uu); x = q[0]; y = q[1]; if (st.motion === 'follow') { var q0 = pointAt(P, P.open ? 0 : u); rot = q[2] - q0[2]; }
+          }
           else if (st.motion === 'pulse') { q = pointAt(P, u); var w = Math.sin(TAU * (p * st.turns - base)); x = q[0] * (1 + 0.12 * w); y = q[1] * (1 + 0.12 * w); sc = 1 + 0.14 * w; rot = 0.08 * w; }
           else { // assemble: scattered -> shape -> scattered
             q = pointAt(P, u); var inP = clamp01(p / 0.4), outP = clamp01((p - 0.6) / 0.4), k = ease(inP) * (1 - ease(outP));
@@ -161,7 +168,7 @@
   function Widget(root) {
     var cv = root.querySelector('[data-grid-canvas]'), stage = root.querySelector('.anv-grid__stage'), status = root.querySelector('[data-grid-status]');
     var st = { imgs: samples(), sample: true, shape: 'circle', custom: null, path: pathInfo(normalize(SHAPES.circle())), count: 9, tileSize: 0.19, radius: 0.14, spread: 0.56,
-               motion: 'spin', turns: 1, ease: 'smooth', loop: 5, repeats: 1, bg: 'grey', shadow: true, tilt: false, guide: false, fit: true, format: '1x1', clock: 0, playing: true };
+               motion: 'spin', turns: 1, ease: 'smooth', loop: 5, repeats: 1, bg: 'grey', shadow: true, tilt: false, guide: false, fit: true, joinEnds: false, format: '1x1', clock: 0, playing: true };
     var eng = Engine(cv), tray = root.querySelector('[data-grid-tray]'), scrub = root.querySelector('[data-grid-scrub]'), playBtn = root.querySelector('[data-grid-play]');
     var TILES_FOR = { circle: 9, square: 12, triangle: 12, hexagon: 12, star: 15, heart: 16, infinity: 16, custom: 16 };
     function setShape(name, keepCount) {
@@ -173,7 +180,7 @@
       }
       var pts = name === 'custom' ? st.custom : SHAPES[name]();
       if (!pts) return;
-      st.path = pathInfo(normalize(pts));
+      st.path = pathInfo(normalize(pts), name === 'custom' && !st.joinEnds);
       Array.prototype.forEach.call(root.querySelectorAll('[data-grid-shape]'), function (b) { b.classList.toggle('is--on', b.getAttribute('data-grid-shape') === name); });
       root.querySelector('.anv-grid__pad').classList.toggle('is--open', name === 'custom');
     }
@@ -216,6 +223,7 @@
       if (t.hasAttribute('data-grid-files')) { addFiles(t.files); t.value = ''; }
       if (t.hasAttribute('data-grid-format')) { st.format = t.value; size(); }
       if (t.hasAttribute('data-grid-opt')) applyOpt(t);
+      if (t.hasAttribute('data-grid-join')) { st.joinEnds = t.checked; redrawPad(); if (st.custom) setShape('custom', true); }
     });
     root.addEventListener('input', function (e) {
       var t = e.target;
@@ -262,7 +270,7 @@
       pctx.fillStyle = 'rgba(104,64,255,.12)'; for (var gx = 1; gx < 10; gx++) for (var gy = 1; gy < 10; gy++) { pctx.beginPath(); pctx.arc(W * gx / 10, H * gy / 10, Math.max(1.5, W / 220), 0, TAU); pctx.fill(); }
       if (pts.length > 1) {
         pctx.strokeStyle = '#6840FF'; pctx.lineWidth = Math.max(3, W / 90); pctx.lineJoin = pctx.lineCap = 'round';
-        pctx.beginPath(); pts.forEach(function (q, i) { var x = q[0] * W, y = q[1] * H; if (i) pctx.lineTo(x, y); else pctx.moveTo(x, y); }); if (!drawing) pctx.closePath(); pctx.stroke();
+        pctx.beginPath(); pts.forEach(function (q, i) { var x = q[0] * W, y = q[1] * H; if (i) pctx.lineTo(x, y); else pctx.moveTo(x, y); }); if (!drawing && st.joinEnds) pctx.closePath(); pctx.stroke();
       }
     }
     function clearPad() { pts = []; redrawPad(); }
@@ -276,7 +284,7 @@
       if (!drawing) return; drawing = false; redrawPad();
       if (pts.length < 6) { status.textContent = 'That line is too short. Draw a bigger shape.'; return; }
       st.custom = pts.map(function (q) { return [q[0] * 2 - 1, q[1] * 2 - 1]; }); setShape('custom');
-      status.textContent = 'Your shape is ready. The tiles now follow your drawing.';
+      status.textContent = st.joinEnds ? 'Your shape is ready. The ends are joined into a loop.' : 'Your line is ready. The tiles run from where you started to where you stopped.';
     }
     pad.addEventListener('pointerup', finish); pad.addEventListener('pointercancel', finish);
     if (window.ResizeObserver) new ResizeObserver(padSize).observe(pad); else padSize();
