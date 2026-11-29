@@ -85,7 +85,9 @@
         var grad = w.accent ? pal[ai++ % pal.length] : null;
         var word = { x0: wx, x1: wx + ww, y: y, grad: grad, idx: wi, glyphs: [] };
         for (var c = 0; c < w.text.length; c++) {
-          var gx = wx + ctx.measureText(w.text.slice(0, c)).width;
+          // measure up to and including this letter, then step back by its own width: this keeps the font's kerning
+          // between pairs like "Te" or "Av" (measuring the earlier letters on their own would lose it)
+          var gx = wx + ctx.measureText(w.text.slice(0, c + 1)).width - ctx.measureText(w.text[c]).width;
           var g = { ch: w.text[c], x: gx, y: y, w: ctx.measureText(w.text[c]).width, word: word, idx: gi++, char: cursor++ };
           word.glyphs.push(g); glyphs.push(g);
         }
