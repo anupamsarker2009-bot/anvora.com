@@ -29,7 +29,7 @@
       var shift = s.t * 26 * (W / 900), idx = Math.floor(shift / sp), frac = shift - idx * sp;
       var m = pal.length, flow = (s.t * 55) % H;
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = pal[3] || '#fff'; ctx.fillRect(0, 0, W, H);
+      if (!clear) { ctx.fillStyle = pal[3] || '#fff'; ctx.fillRect(0, 0, W, H); }  // transparent mode keeps the gaps see-through
       ctx.lineCap = 'butt';
       for (var i = -2; i <= n + 1; i++) {
         var base = i * sp + frac - sp;
@@ -55,7 +55,7 @@
       draw();
     }
     function destroy() { if (window.gsap) gsap.ticker.remove(tick); if (tween) tween.kill(); if (ro) ro.disconnect(); items = items.filter(function (x) { return x.cv !== cv; }); }
-    var manual = cv.hasAttribute('data-manual');
+    var manual = cv.hasAttribute('data-manual'), clear = cv.hasAttribute('data-transparent');
     var ro = !manual && window.ResizeObserver ? new ResizeObserver(size) : null;
     if (ro) ro.observe(cv); else if (!manual) window.addEventListener('resize', size);
     cv.addEventListener('pointermove', function (e) {
@@ -75,6 +75,7 @@
       play: function (on) { s.playing = on; if (tween) tween.paused(!on); },
       playing: function () { return s.playing; },
       // draw the exact frame for time t (seconds); same motion as the live GSAP tween (sine yoyo between 0.42 and -0.32 every 2.25s)
+      setClear: function (on) { clear = on; draw(); },
       renderAt: function (t) { var e = t * s.speed; s.t = e; s.pinch = 0.05 + 0.37 * Math.cos(Math.PI * e / 2.25); draw(); }
     };
     return api;
@@ -165,6 +166,33 @@
     muxer.finalize();
     return new Blob([muxer.target.buffer], { type: 'video/mp4' });
   }
+
+  // ---------- transparent export (shared /js/anvora-export.js?v=15ecaae5: WebM with alpha, or PNG frames in a ZIP)
+  function ensureExport() {
+    if (window.anvExport) return Promise.resolve();
+    return new Promise(function (ok, fail) { var s = document.createElement('script'); s.src = '/js/anvora-export.js?v=15ecaae5'; s.onload = function () { window.anvExport ? ok() : fail(new Error('load')); }; s.onerror = fail; document.head.appendChild(s); });
+  }
+  function saveBlob(blob, name) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+  }
+  function alphaExport(o) { // o: kind, w, h, seconds, render, btn, bar, status, name
+    var label = o.btn.textContent, t0 = performance.now();
+    o.btn.disabled = true; o.btn.textContent = 'Making transparent file… 0%';
+    o.status.textContent = o.kind === 'png' ? 'Saving every frame as a transparent PNG (30 per second)…' : 'Making a transparent WebM video (30 fps)…';
+    return ensureExport().then(function () {
+      return anvExport.run({ kind: o.kind, w: o.w, h: o.h, seconds: o.seconds, render: o.render, prefix: o.name,
+        onProgress: function (p) { o.btn.textContent = 'Making transparent file… ' + Math.round(p * 100) + '%'; o.bar.style.transform = 'scaleX(' + p + ')'; } });
+    }).then(function (res) {
+      saveBlob(res.blob, o.name + '-transparent.' + res.ext);
+      var mb = Math.round(res.blob.size / 1048576 * 10) / 10, secs = Math.round(res.frames / res.fps * 100) / 100;
+      o.status.textContent = res.ext === 'zip'
+        ? 'Saved ' + res.frames + ' transparent PNG frames (' + secs + ' s at 30 fps, ' + mb + ' MB ZIP). Unzip it and import the frames as an image sequence.'
+        : 'Saved a transparent WebM: ' + secs + ' s, 30 fps, ' + mb + ' MB. Made in ' + Math.round((performance.now() - t0) / 1000) + 's.';
+    }, function (e) {
+      o.status.textContent = (e && /webm-unsupported/.test(e.message)) ? 'This browser can’t make transparent WebM videos. Choose “PNG frames (.zip)” instead, which works everywhere.' : 'Couldn’t make the transparent file. Please try “PNG frames (.zip)” or the latest Chrome.';
+    }).then(function () { o.btn.disabled = false; o.btn.textContent = label; o.bar.style.transform = 'scaleX(0)'; });
+  }
   function save(blob, name) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
@@ -172,6 +200,19 @@
   window.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-rb-record]'); if (!b) return;
     if (b.disabled) return;
+    var awrap = b.closest('[data-rb-controls]'), achk = awrap && awrap.querySelector('[data-rb-alpha]');
+    if (achk && achk.checked) { // transparent background: WebM with alpha or PNG frames
+      var asrc = target(b); if (!asrc) return;
+      var af = FORMATS[(awrap.querySelector('[data-rb-format]') || {}).value] || FORMATS['16x9'], asecs = +(b.getAttribute('data-rb-record') || 15);
+      var ac = document.createElement('canvas');
+      ac.setAttribute('data-ribbons', asrc.palName()); ac.setAttribute('data-bands', af[2]); ac.setAttribute('data-manual', ''); ac.setAttribute('data-transparent', '');
+      ac.setAttribute('data-w', af[0]); ac.setAttribute('data-h', af[1]); ac.setAttribute('data-dpr', '1'); ac.setAttribute('data-ribbons-init', '1');
+      var ar = Ribbons(ac); ar.speed(asrc.speedVal());
+      alphaExport({ kind: awrap.querySelector('[data-alpha-format]').value, w: af[0], h: af[1], seconds: asecs, btn: b,
+        bar: awrap.querySelector('[data-rb-progress]'), status: awrap.querySelector('[data-rb-status]'), name: 'anvora-ribbons-' + (awrap.querySelector('[data-rb-format]') || {}).value,
+        render: function (i, fps) { ar.renderAt(i / fps); return ac; } });
+      return;
+    }
     if (window.VideoEncoder && window.VideoFrame && !b.hasAttribute('data-rb-live')) {
       var wrap0 = b.closest('[data-rb-controls]'), src0 = target(b); if (!src0) return;
       var sel0 = wrap0.querySelector('[data-rb-format]'), st0 = wrap0.querySelector('[data-rb-status]'), bar0 = wrap0.querySelector('[data-rb-progress]');
@@ -223,6 +264,14 @@
       var off = r.cv.getAttribute('data-follow') === 'off';
       r.cv.setAttribute('data-follow', off ? 'on' : 'off'); b.classList.toggle('is--on', off); b.textContent = off ? 'Follow mouse: on' : 'Follow mouse: off';
     }
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t.hasAttribute || !t.hasAttribute('data-rb-alpha')) return;
+    var w = t.closest('[data-rb-controls]'), src = target(t); if (!src) return;
+    src.setClear(t.checked);
+    var hero = src.cv.closest('.anv-anim-hero') || src.cv.parentNode; if (hero) hero.classList.toggle('is--alpha', t.checked);
+    var fm = w.querySelector('.anv-alpha__fmt'); if (fm) fm.hidden = !t.checked;
+    var btn = w.querySelector('[data-rb-record]'); if (btn) btn.textContent = t.checked ? 'Download transparent 15-second video ↓' : 'Record 15-second video ↓';
   });
   document.addEventListener('input', function (e) {
     var t = e.target; if (!t.hasAttribute || !t.hasAttribute('data-rb-speed')) return;

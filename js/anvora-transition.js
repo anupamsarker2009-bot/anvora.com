@@ -16,7 +16,7 @@
   var VS = 'attribute vec2 p;varying vec2 v;void main(){v=p*0.5+0.5;gl_Position=vec4(p,0.,1.);}';
   var FS = [
     'precision highp float;varying vec2 v;',
-    'uniform sampler2D uA,uB;uniform vec2 uRes,uSA,uSB;uniform float uP;uniform vec3 uC0,uC1,uC2,uC3,uC4;',
+    'uniform sampler2D uA,uB;uniform vec2 uRes,uSA,uSB;uniform float uP,uClear;uniform vec3 uC0,uC1,uC2,uC3,uC4;',
     'float luma(vec3 c){return dot(c,vec3(0.299,0.587,0.114));}',
     'float hash(vec2 q){return fract(sin(dot(q,vec2(12.9898,78.233)))*43758.5453);}',
     'vec2 cover(vec2 uv,vec2 img,float z){float rc=uRes.x/uRes.y,ri=img.x/img.y;vec2 s=rc>ri?vec2(1.,ri/rc):vec2(rc/ri,1.);return (uv-0.5)*s/z+0.5;}',
@@ -27,7 +27,7 @@
     ' float p=uP;',
     ' float tint=smoothstep(0.0,0.32,p)*(1.0-smoothstep(0.62,1.0,p));',
     ' float za=1.0+0.07*smoothstep(0.0,0.55,p), zb=1.0+0.07*(1.0-smoothstep(0.45,1.0,p));',
-    ' vec3 A=texture2D(uA,cover(v,uSA,za)).rgb, B=texture2D(uB,cover(v,uSB,zb)).rgb;',
+    ' vec4 A4=texture2D(uA,cover(v,uSA,za)), B4=texture2D(uB,cover(v,uSB,zb)); vec3 A=A4.rgb, B=B4.rgb;',
     ' float k=smoothstep(0.22,0.80,p);',
     ' float lb=luma(B)+(hash(floor(v*uRes/2.0))-0.5)*0.10;',
     ' float edge=k*1.45-0.25;',
@@ -38,7 +38,8 @@
     ' col+=tint*0.10*vec3(1.0,0.9,0.97);',
     ' vec2 lp=vec2(0.88,0.86);float leak=exp(-distance(v,lp)*3.2)*tint;',
     ' col+=leak*0.45*mix(uC3,uC4,0.5);',
-    ' gl_FragColor=vec4(clamp(col,0.,1.),1.);}'
+    ' float al=mix(1.0,mix(A4.a,B4.a,m),uClear);',
+    ' gl_FragColor=vec4(clamp(col,0.,1.),al);}'
   ].join('\n');
 
   function hex(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
@@ -52,7 +53,7 @@
     var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     var loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    var U = {}; ['uA', 'uB', 'uRes', 'uSA', 'uSB', 'uP', 'uC0', 'uC1', 'uC2', 'uC3', 'uC4'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
+    var U = {}; ['uA', 'uB', 'uRes', 'uSA', 'uSB', 'uP', 'uClear', 'uC0', 'uC1', 'uC2', 'uC3', 'uC4'].forEach(function (n) { U[n] = gl.getUniformLocation(pr, n); });
     var tex = [gl.createTexture(), gl.createTexture()], sizes = [[1, 1], [1, 1]];
     tex.forEach(function (t, i) {
       gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -65,9 +66,10 @@
       gl: gl,
       setImage: function (i, src) {
         gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex[i]);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, src);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
         sizes[i] = [src.width, src.height];
       },
+      setClear: function (on) { gl.uniform1f(U.uClear, on ? 1 : 0); },
       setStyle: function (pal) { pal.forEach(function (c, i) { var v = hex(c); gl.uniform3f(U['uC' + i], v[0], v[1], v[2]); }); },
       render: function (p) {
         gl.viewport(0, 0, cv.width, cv.height);
@@ -152,6 +154,34 @@
     return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }), len: len };
   }
 
+
+  // ---------- transparent export (shared /js/anvora-export.js?v=15ecaae5: WebM with alpha, or PNG frames in a ZIP)
+  function ensureExport() {
+    if (window.anvExport) return Promise.resolve();
+    return new Promise(function (ok, fail) { var s = document.createElement('script'); s.src = '/js/anvora-export.js?v=15ecaae5'; s.onload = function () { window.anvExport ? ok() : fail(new Error('load')); }; s.onerror = fail; document.head.appendChild(s); });
+  }
+  function saveBlob(blob, name) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+  }
+  function alphaExport(o) { // o: kind, w, h, seconds, render, btn, bar, status, name
+    var label = o.btn.textContent, t0 = performance.now();
+    o.btn.disabled = true; o.btn.textContent = 'Making transparent file… 0%';
+    o.status.textContent = o.kind === 'png' ? 'Saving every frame as a transparent PNG (30 per second)…' : 'Making a transparent WebM video (30 fps)…';
+    return ensureExport().then(function () {
+      return anvExport.run({ kind: o.kind, w: o.w, h: o.h, seconds: o.seconds, render: o.render, prefix: o.name,
+        onProgress: function (p) { o.btn.textContent = 'Making transparent file… ' + Math.round(p * 100) + '%'; o.bar.style.transform = 'scaleX(' + p + ')'; } });
+    }).then(function (res) {
+      saveBlob(res.blob, o.name + '-transparent.' + res.ext);
+      var mb = Math.round(res.blob.size / 1048576 * 10) / 10, secs = Math.round(res.frames / res.fps * 100) / 100;
+      o.status.textContent = res.ext === 'zip'
+        ? 'Saved ' + res.frames + ' transparent PNG frames (' + secs + ' s at 30 fps, ' + mb + ' MB ZIP). Unzip it and import the frames as an image sequence.'
+        : 'Saved a transparent WebM: ' + secs + ' s, 30 fps, ' + mb + ' MB. Made in ' + Math.round((performance.now() - t0) / 1000) + 's.';
+    }, function (e) {
+      o.status.textContent = (e && /webm-unsupported/.test(e.message)) ? 'This browser can’t make transparent WebM videos. Choose “PNG frames (.zip)” instead, which works everywhere.' : 'Couldn’t make the transparent file. Please try “PNG frames (.zip)” or the latest Chrome.';
+    }).then(function () { o.btn.disabled = false; o.btn.textContent = label; o.bar.style.transform = 'scaleX(0)'; });
+  }
+
   // ---------- one widget per [data-gt]
   function Widget(root) {
     var cv = root.querySelector('[data-gt-canvas]'), stage = root.querySelector('.anv-gt__stage');
@@ -185,6 +215,11 @@
       if (t.hasAttribute('data-gt-file') && t.files && t.files[0]) useFile(t.getAttribute('data-gt-file'), t.files[0]);
       if (t.hasAttribute('data-gt-format')) { st.format = t.value; size(); }
       if (t.hasAttribute('data-gt-len')) { st.dur = +t.value; st.clock = 0; }
+      if (t.hasAttribute('data-gt-alpha')) {
+        st.clear = t.checked; r.setClear(st.clear); stage.classList.toggle('is--alpha', st.clear);
+        root.querySelector('.anv-alpha__fmt').hidden = !st.clear;
+        root.querySelector('[data-gt-export]').textContent = st.clear ? 'Download transparent transition ↓' : 'Download transition (MP4) ↓';
+      }
     });
     root.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || !root.contains(b)) return;
@@ -219,6 +254,14 @@
     function doExport(b) {
       var status = root.querySelector('[data-gt-status]'), bar = root.querySelector('[data-gt-progress]'), label = b.textContent, t0 = performance.now();
       if (b.disabled) return;
+      if (st.clear) {
+        var f = FORMATS[st.format], c = document.createElement('canvas'); c.width = f[0]; c.height = f[1];
+        var rr = Renderer(c); rr.setImage(0, st.imgs[0]); rr.setImage(1, st.imgs[1]); rr.setStyle(STYLES[st.style]); rr.setClear(true);
+        alphaExport({ kind: root.querySelector('[data-alpha-format]').value, w: f[0], h: f[1], seconds: HOLD * 2 + st.dur, btn: b, bar: bar, status: status,
+          name: 'anvora-gradient-transition-' + st.format,
+          render: function (i, fps) { rr.render(ease(Math.min(1, Math.max(0, (i / fps - HOLD) / st.dur)))); return c; } });
+        return;
+      }
       b.disabled = true; b.textContent = 'Making video… 0%'; status.textContent = 'Drawing every frame at 60 fps. This takes a few seconds.';
       exportMp4(st, function (p) { b.textContent = 'Making video… ' + Math.round(p * 100) + '%'; bar.style.transform = 'scaleX(' + p + ')'; })
         .then(function (res) {

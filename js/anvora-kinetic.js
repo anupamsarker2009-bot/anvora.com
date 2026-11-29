@@ -13,7 +13,7 @@
     anvora: [['#6840FF', '#9C83FF'], ['#6840FF', '#3FB950'], ['#F84131', '#6840FF']],
     mono: [['#151313', '#7A7676']]
   };
-  var BGS = { soft: { ink: '#1D1D1F' }, white: { ink: '#1D1D1F' }, dark: { ink: '#F4F4F4' } };
+  var BGS = { soft: { ink: '#1D1D1F' }, white: { ink: '#1D1D1F' }, dark: { ink: '#F4F4F4' }, clear: { ink: '#1D1D1F' }, clearLight: { ink: '#FFFFFF' } };
   var FORMATS = { '16x9': [1920, 1080], '9x16': [1080, 1920], '1x1': [1080, 1080] };
   var EXAMPLE = [
     ['Text', 'blurzoom', 'big'], ['Text *Animation*', 'lettersBlur', 'medium'], ['Animate your *text*', 'wordsRise', 'medium'],
@@ -163,6 +163,7 @@
     });
   }
   function background(ctx, W, H, bg, t, cache) {
+    if (bg === 'clear' || bg === 'clearLight') { ctx.clearRect(0, 0, W, H); return; }  // transparent
     var key = W + 'x' + H + bg;
     if (!cache.bg || cache.key !== key) {
       var c = document.createElement('canvas'); c.width = Math.round(W * 1.1); c.height = Math.round(H * 1.1); var x = c.getContext('2d'), cw = c.width, ch = c.height;
@@ -186,6 +187,34 @@
     ctx.drawImage(cache.bg, dx, dy);
   }
   function hexA(h, a) { var c = hexRgb(h); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+
+
+  // ---------- transparent export (shared /js/anvora-export.js?v=15ecaae5: WebM with alpha, or PNG frames in a ZIP)
+  function ensureExport() {
+    if (window.anvExport) return Promise.resolve();
+    return new Promise(function (ok, fail) { var s = document.createElement('script'); s.src = '/js/anvora-export.js?v=15ecaae5'; s.onload = function () { window.anvExport ? ok() : fail(new Error('load')); }; s.onerror = fail; document.head.appendChild(s); });
+  }
+  function saveBlob(blob, name) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+  }
+  function alphaExport(o) { // o: kind, w, h, seconds, render, btn, bar, status, name
+    var label = o.btn.textContent, t0 = performance.now();
+    o.btn.disabled = true; o.btn.textContent = 'Making transparent file… 0%';
+    o.status.textContent = o.kind === 'png' ? 'Saving every frame as a transparent PNG (30 per second)…' : 'Making a transparent WebM video (30 fps)…';
+    return ensureExport().then(function () {
+      return anvExport.run({ kind: o.kind, w: o.w, h: o.h, seconds: o.seconds, render: o.render, prefix: o.name,
+        onProgress: function (p) { o.btn.textContent = 'Making transparent file… ' + Math.round(p * 100) + '%'; o.bar.style.transform = 'scaleX(' + p + ')'; } });
+    }).then(function (res) {
+      saveBlob(res.blob, o.name + '-transparent.' + res.ext);
+      var mb = Math.round(res.blob.size / 1048576 * 10) / 10, secs = Math.round(res.frames / res.fps * 100) / 100;
+      o.status.textContent = res.ext === 'zip'
+        ? 'Saved ' + res.frames + ' transparent PNG frames (' + secs + ' s at 30 fps, ' + mb + ' MB ZIP). Unzip it and import the frames as an image sequence.'
+        : 'Saved a transparent WebM: ' + secs + ' s, 30 fps, ' + mb + ' MB. Made in ' + Math.round((performance.now() - t0) / 1000) + 's.';
+    }, function (e) {
+      o.status.textContent = (e && /webm-unsupported/.test(e.message)) ? 'This browser can’t make transparent WebM videos. Choose “PNG frames (.zip)” instead, which works everywhere.' : 'Couldn’t make the transparent file. Please try “PNG frames (.zip)” or the latest Chrome.';
+    }).then(function () { o.btn.disabled = false; o.btn.textContent = label; o.bar.style.transform = 'scaleX(0)'; });
+  }
 
   function Engine(cv) {
     var ctx = cv.getContext('2d'), cache = {}, layouts = {};
@@ -309,7 +338,7 @@
       else if (b.hasAttribute('data-kt-palette') || b.hasAttribute('data-kt-bg') || b.hasAttribute('data-kt-speed')) {
         var attr = b.hasAttribute('data-kt-palette') ? 'data-kt-palette' : b.hasAttribute('data-kt-bg') ? 'data-kt-bg' : 'data-kt-speed';
         var v = b.getAttribute(attr);
-        if (attr === 'data-kt-palette') st.palette = v; else if (attr === 'data-kt-bg') st.bg = v; else { st.speed = +v; rebuild(); }
+        if (attr === 'data-kt-palette') st.palette = v; else if (attr === 'data-kt-bg') { st.bg = v; var clr = /^clear/.test(v); stage.classList.toggle('is--alpha', clr); root.querySelector('.anv-alpha__fmt').hidden = !clr; root.querySelector('[data-kt-export]').textContent = clr ? 'Download transparent video ↓' : 'Download video (MP4) ↓'; } else { st.speed = +v; rebuild(); }
         Array.prototype.forEach.call(root.querySelectorAll('[' + attr + ']'), function (x) { x.classList.toggle('is--on', x === b); });
       }
       else if (b.hasAttribute('data-kt-export')) doExport(b);
@@ -319,6 +348,13 @@
     function doExport(b) {
       if (b.disabled) return;
       var status = root.querySelector('[data-kt-status]'), bar = root.querySelector('[data-kt-progress]'), label = b.textContent, t0 = performance.now();
+      if (/^clear/.test(st.bg)) {
+        var f = FORMATS[st.format], c = document.createElement('canvas'); c.width = f[0]; c.height = f[1];
+        var eng2 = Engine(c), TL2 = timeline(st.scenes, st.speed);
+        alphaExport({ kind: root.querySelector('[data-alpha-format]').value, w: f[0], h: f[1], seconds: TL2.total, btn: b, bar: bar, status: status,
+          name: 'anvora-kinetic-text-' + st.format, render: function (i, fps) { eng2.frame(st, TL2, i / fps, f[0], f[1]); return c; } });
+        return;
+      }
       b.disabled = true; b.textContent = 'Making video… 0%'; status.textContent = 'Drawing every frame at 60 fps. Longer videos take a little longer.';
       exportMp4(st, function (p) { b.textContent = 'Making video… ' + Math.round(p * 100) + '%'; bar.style.transform = 'scaleX(' + p + ')'; })
         .then(function (res) {
