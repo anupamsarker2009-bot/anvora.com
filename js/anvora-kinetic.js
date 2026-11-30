@@ -23,6 +23,13 @@
     ['*Faster*', 'lettersBlur', 'big'], ['Get *started* now', 'wordsRise', 'medium'], ['anvora.com', 'typewriter', 'small']
   ];
   var FONT = "'Haffer VF', 'Helvetica Neue', Arial, sans-serif";
+  // the chosen font (set from the widget's font picker before each frame); null = Anvora's Haffer
+  var CUR = { family: FONT, weight: null, track: -0.035, obj: null };
+  function useFont(st) {
+    var f = st.font && st.font.font;
+    CUR = f ? { family: f.family, weight: st.font.weight, track: f.track, obj: f } : { family: FONT, weight: null, track: -0.035, obj: null };
+  }
+  function fontKey(st) { return st.font && st.font.font ? st.font.font.id + '@' + (st.font.weight || 'auto') : 'haffer'; }
 
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
   function outCubic(x) { return 1 - Math.pow(1 - x, 3); }
@@ -67,8 +74,9 @@
   function layout(ctx, scene, W, H, pal, ink, offset) {
     var lines = parse(scene.text), ref = Math.min(H, W * 9 / 16);
     var size = ref * ({ big: 0.26, medium: 0.12, small: 0.072 }[scene.size] || 0.12);
-    var weight = scene.size === 'big' ? 600 : 500;
-    function setFont(sz) { ctx.font = weight + ' ' + sz + 'px ' + FONT; if ('letterSpacing' in ctx) ctx.letterSpacing = (-0.035 * sz) + 'px'; }
+    var weight = CUR.weight || (scene.size === 'big' ? 600 : 500);
+    if (CUR.obj && window.anvFonts) weight = anvFonts.weight(CUR.obj, weight);
+    function setFont(sz) { ctx.font = weight + ' ' + sz + 'px ' + CUR.family; if ('letterSpacing' in ctx) ctx.letterSpacing = (CUR.track * sz) + 'px'; }
     // shrink to fit the frame
     setFont(size);
     var widest = 0;
@@ -94,7 +102,7 @@
         cursor++; wordsOut.push(word); wi++;
       });
     });
-    return { glyphs: glyphs, words: wordsOut, size: size, font: weight + ' ' + size + 'px ' + FONT, ink: ink, lines: lines.length, cx: W / 2, cy: H / 2 };
+    return { glyphs: glyphs, words: wordsOut, size: size, font: weight + ' ' + size + 'px ' + CUR.family, ink: ink, lines: lines.length, cx: W / 2, cy: H / 2 };
   }
 
   // ---------- drawing
@@ -221,11 +229,11 @@
     return {
       ctx: ctx,
       frame: function (st, TL, t, W, H) {
-        background(ctx, W, H, st.bg, t, cache);
+        background(ctx, W, H, st.bg, t, cache); useFont(st);
         var pal = PALETTES[st.palette], ink = BGS[st.bg].ink;
         for (var i = 0; i < TL.items.length; i++) {
           var it = TL.items[i]; if (t < it.start || t > it.end) continue;
-          var key = it.s.text + '|' + it.s.size + '|' + W + 'x' + H + '|' + st.palette + '|' + st.bg;
+          var key = it.s.text + '|' + it.s.size + '|' + W + 'x' + H + '|' + st.palette + '|' + st.bg + '|' + fontKey(st);
           var L = layouts[key + '|' + i] || (layouts[key + '|' + i] = layout(ctx, it.s, W, H, pal, ink, i)); L.pal = pal;
           drawScene(ctx, it, L, t, W, H);
         }
@@ -275,6 +283,10 @@
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
   function fmt(s) { return (Math.floor(s / 60)) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }
 
+  function loadFonts() {
+    if (window.anvFonts) return Promise.resolve();
+    return new Promise(function (ok, fail) { var s = document.createElement('script'); s.src = '/js/anvora-fonts.js?v=0f7895bd'; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
+  }
   function Widget(root) {
     var cv = root.querySelector('[data-kt-canvas]'), stage = root.querySelector('.anv-kt__stage');
     var st = { scenes: EXAMPLE.map(function (e) { return { text: e[0], style: e[1], size: e[2] }; }), palette: 'sunset', bg: 'soft', speed: 1, format: '16x9', playing: true, clock: 0, scrubbing: false };
@@ -308,6 +320,8 @@
     }
     renderList(); size();
     if (window.ResizeObserver) new ResizeObserver(size).observe(cv);
+    var fontEl = root.querySelector('[data-font]');
+    if (fontEl) loadFonts().then(function () { anvFonts.bind(fontEl, 'haffer', function (v) { st.font = v; }); });
     var fontsReady = document.fonts ? Promise.all(["500 80px 'Haffer VF'", "600 80px 'Haffer VF'"].map(function (f) { return document.fonts.load(f); })).catch(function () {}) : Promise.resolve();
     fontsReady.then(function () { if (window.gsap) gsap.ticker.add(tick); else (function loop() { if (!cv.isConnected) return; tick(0, 16); requestAnimationFrame(loop); })(); });
 

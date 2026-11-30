@@ -94,7 +94,12 @@
     if (!st.text || (!st.title && !st.sub)) return;
     var base = Math.min(w * 1.4, h * 1.78), big = base * 0.085 * st.tsize, small = big * 0.36;
     x.save(); x.textBaseline = 'alphabetic';
-    function setFont(sz, wt) { x.font = wt + ' ' + sz + 'px ' + FONT; if ('letterSpacing' in x) x.letterSpacing = (-0.035 * sz) + 'px'; }
+    var F = st.font && st.font.font, fam = F ? F.family : FONT, tr = F ? F.track : -0.035;
+    function setFont(sz, wt) {
+      if (st.font && st.font.weight) wt = wt === 700 ? st.font.weight : Math.min(wt, st.font.weight);  // the subtitle stays a little lighter
+      if (F && window.anvFonts) wt = anvFonts.weight(F, wt);
+      x.font = wt + ' ' + sz + 'px ' + fam; if ('letterSpacing' in x) x.letterSpacing = (tr * sz) + 'px';
+    }
     setFont(big, 700); var tw = x.measureText(st.title).width;
     setFont(small, 500); var sw = x.measureText(st.sub).width;
     var blockW = Math.max(tw, sw), cx, ty;
@@ -213,6 +218,8 @@
     size(); requestAnimationFrame(tick);
     window.addEventListener('resize', function () { size(); });
     if (document.fonts) Promise.all(["700 80px 'Haffer VF'", "500 80px 'Haffer VF'"].map(function (f) { return document.fonts.load(f); })).catch(function () {});
+    var fontEl = root.querySelector('[data-font]');
+    if (fontEl) loadScript('/js/anvora-fonts.js?v=0f7895bd', 'anvFonts').then(function () { anvFonts.bind(fontEl, 'haffer', function (v) { st.font = v; }); });
 
     var SCALE = { disp: 1, zoom: 1, exp: 1, con: 1, soft: 1, grain: 1, vig: 1, warp: 1, tsize: 1 };
     function shownPct(k, el) {
