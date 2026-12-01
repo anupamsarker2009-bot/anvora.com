@@ -250,7 +250,7 @@
       if (snap.bg === 'transparent') {
         var kind = root.querySelector('[data-alpha-format]').value;
         status.textContent = kind === 'png' ? 'Saving every frame as a transparent PNG (30 per second)…' : 'Making a transparent WebM video (30 fps)…';
-        loadScript('/js/anvora-export.js?v=15ecaae5', 'anvExport').then(function () {
+        loadScript('/js/anvora-export.js?v=f3731377', 'anvExport').then(function () {
           return anvExport.run({ kind: kind, w: f[0], h: f[1], seconds: secs, render: frames(snap), prefix: 'anvora-text-carousel',
             onProgress: function (p) { b.textContent = 'Making transparent file… ' + Math.round(p * 100) + '%'; bar.style.transform = 'scaleX(' + p + ')'; } });
         }).then(function (res) {

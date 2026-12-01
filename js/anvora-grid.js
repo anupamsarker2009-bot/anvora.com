@@ -165,10 +165,10 @@
   }
 
 
-  // ---------- transparent export (shared /js/anvora-export.js?v=15ecaae5: WebM with alpha, or PNG frames in a ZIP)
+  // ---------- transparent export (shared /js/anvora-export.js?v=f3731377: WebM with alpha, or PNG frames in a ZIP)
   function ensureExport() {
     if (window.anvExport) return Promise.resolve();
-    return new Promise(function (ok, fail) { var s = document.createElement('script'); s.src = '/js/anvora-export.js?v=15ecaae5'; s.onload = function () { window.anvExport ? ok() : fail(new Error('load')); }; s.onerror = fail; document.head.appendChild(s); });
+    return new Promise(function (ok, fail) { var s = document.createElement('script'); s.src = '/js/anvora-export.js?v=f3731377'; s.onload = function () { window.anvExport ? ok() : fail(new Error('load')); }; s.onerror = fail; document.head.appendChild(s); });
   }
   function saveBlob(blob, name) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;

@@ -84,6 +84,7 @@
     buf.fill(128, ySize); // neutral chroma
     for (var i = 0; i < o.total; i++) {
       if (failed) throw failed;
+      if (o.before) await o.before(i, fps);
       var cv = o.render(i, fps), ts = Math.round(i * 1e6 / fps), dur = Math.round(1e6 / fps), key = i % fps === 0;
       var fr = new VideoFrame(cv, { timestamp: ts, duration: dur, alpha: 'discard' });
       encC.encode(fr, { keyFrame: key }); fr.close();
@@ -107,6 +108,7 @@
   async function pngZip(o) {
     var fps = o.fps || 30, enc = new TextEncoder(), parts = [], dir = [], offset = 0;
     for (var i = 0; i < o.total; i++) {
+      if (o.before) await o.before(i, fps);
       var cv = o.render(i, fps);
       var blob = await new Promise(function (r) { cv.toBlob(r, 'image/png'); });
       var data = new Uint8Array(await blob.arrayBuffer()), crc = crc32(data);
@@ -139,7 +141,7 @@
   async function run(o) {
     var fps = o.kind === 'png' ? 30 : 30;
     var total = Math.round(o.seconds * fps);
-    var opts = { w: o.w, h: o.h, fps: fps, total: total, render: o.render, onProgress: o.onProgress, prefix: o.prefix || 'frame' };
+    var opts = { w: o.w, h: o.h, fps: fps, total: total, render: o.render, before: o.before, onProgress: o.onProgress, prefix: o.prefix || 'frame' };
     var blob = o.kind === 'png' ? await pngZip(opts) : await webm(opts);
     return { blob: blob, ext: o.kind === 'png' ? 'zip' : 'webm', frames: total, fps: fps };
   }
