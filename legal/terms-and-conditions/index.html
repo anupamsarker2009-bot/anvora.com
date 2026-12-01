@@ -725,6 +725,20 @@ img[src*="osmo-micrographic"],img[src*="cutout-new"],img[src*="/pf-"],.about-gal
 .anv-font__up:hover{border-color:var(--color-purple)}.anv-font__up b{color:var(--color-purple);font-weight:500}
 .anv-font__up input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .anv-font small{opacity:.65;font-size:.8em;min-height:1em}
+.anv-tw__stage{background:#EFEFEF}.anv-tw__stage[data-format='9x16']{max-width:24em}.anv-tw__stage[data-format='1x1']{max-width:36em}.anv-tw__stage[data-format='4x5']{max-width:32em}
+.anv-tw__num{display:flex;flex-direction:column;gap:.35em}
+.anv-tw__num>span{display:flex;justify-content:space-between;align-items:baseline;gap:.5em}
+.anv-tw__num>div{display:grid;grid-template-columns:minmax(0,1fr) 5.2em;gap:.6em;align-items:center}
+.anv-tw__num input[type=range]{accent-color:var(--color-purple);width:100%;min-width:0}
+.anv-tw__num input[type=number]{font:inherit;font-size:.9em;border:1px solid var(--color-neutral-450);border-radius:.5em;padding:.35em .45em;background:var(--color-light);color:inherit;width:100%;box-sizing:border-box;text-align:right}
+.anv-tw__num small{opacity:.55;font-size:.75em}
+.anv-tw textarea{font:inherit;font-size:.95em;border:1px solid var(--color-neutral-450);border-radius:.6em;padding:.7em .8em;background:var(--color-light);color:inherit;width:100%;box-sizing:border-box;min-height:13em;resize:vertical;line-height:1.5}
+.anv-tw__colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6em}
+.anv-tw__colors label{display:flex;align-items:center;gap:.5em;cursor:pointer;font-size:.9em}
+.anv-tw input[type=color]{width:2.4em;height:2.4em;border:1px solid var(--color-neutral-450);border-radius:.5em;padding:.15em;background:var(--color-white);cursor:pointer;flex:none}
+.anv-tw__sel{display:flex;flex-direction:column;gap:.45em}
+.anv-tw__sub{display:flex;flex-direction:column;gap:1.1em}.anv-tw__sub[hidden]{display:none}
+.anv-tw__head{display:flex;justify-content:space-between;align-items:baseline}
 </style></head><body data-barba="wrapper" class="body"><div class="global"><div class="embed-css w-embed"><link href="/css/45154.css" rel="stylesheet" type="text/css"> <!-- variables.css -->
 <link href="/css/45446.css" rel="stylesheet" type="text/css"> <!-- marketing.css -->
 <link href="/css/45511.css" rel="stylesheet" type="text/css"> <!-- components.css -->
@@ -766,6 +780,8 @@ function anvGridLoad(){if(!document.querySelector('[data-grid]:not([data-grid-in
 document.addEventListener('DOMContentLoaded',anvGridLoad);new MutationObserver(function(){clearTimeout(window.__anvGrT);window.__anvGrT=setTimeout(anvGridLoad,60)}).observe(document.documentElement,{childList:true,subtree:true});
 function anvChromaLoad(){if(!document.querySelector('[data-chroma]:not([data-chroma-init])'))return;if(window.anvChroma){anvChroma.init();return}if(document.getElementById('anv-chroma-js'))return;var s=document.createElement('script');s.id='anv-chroma-js';s.src='/js/anvora-chroma.js?v=dc3b9343';document.head.appendChild(s)}
 document.addEventListener('DOMContentLoaded',anvChromaLoad);new MutationObserver(function(){clearTimeout(window.__anvChT);window.__anvChT=setTimeout(anvChromaLoad,60)}).observe(document.documentElement,{childList:true,subtree:true});
+function anvTWLoad(){if(!document.querySelector('[data-tw]:not([data-tw-init])'))return;if(window.anvTW){anvTW.init();return}if(document.getElementById('anv-tw-js'))return;var s=document.createElement('script');s.id='anv-tw-js';s.src='/js/anvora-textwheel.js?v=3d26eb59';document.head.appendChild(s)}
+document.addEventListener('DOMContentLoaded',anvTWLoad);new MutationObserver(function(){clearTimeout(window.__anvTWT);window.__anvTWT=setTimeout(anvTWLoad,60)}).observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('DOMContentLoaded',prefill);window.addEventListener('popstate',prefill);setInterval(prefill,1500);
 })();
 </script></body></html>
