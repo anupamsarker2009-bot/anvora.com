@@ -153,10 +153,26 @@
         x.lineTo(tip[0], tip[1]); run += seg;
       }
       x.stroke();
-      if (st.dot > 0) { // a dot rides the line and rests at the corner
-        var corner = pts.length > 2 ? pts[pts.length - 2] : pts[pts.length - 1];
-        var dp = cp >= 1 ? corner : tip, r0 = ph * st.dot / 100;
-        x.fillStyle = lineC; x.beginPath(); x.arc(dp[0], dp[1], r0, 0, 7); x.fill();
+      if (st.dot > 0) {
+        // while the line draws, the dot rides its tip; afterwards it keeps travelling from the upper pill
+        // into the lower one, over and over (it slips under the pills at both ends)
+        var dp = tip, r0 = ph * st.dot / 100;
+        if (cp >= 1) {
+          if (!st.travel) dp = pts.length > 2 ? pts[pts.length - 2] : pts[pts.length - 1];
+          else {
+            var trip = Math.max(0.1, st.trip), cyc = trip + Math.max(0, st.rest), since = t - it.connEnd;
+            var u = (since % cyc) / trip;
+            if (u > 1) dp = null;  // resting between trips
+            else {
+              var want2 = tot * (EASE[st.tripEase] || EASE.linear)(u), run2 = 0; dp = pts[pts.length - 1];
+              for (var s2 = 1; s2 < pts.length; s2++) {
+                if (run2 + segs[s2 - 1] >= want2) { var k3 = (want2 - run2) / segs[s2 - 1]; dp = [pts[s2 - 1][0] + (pts[s2][0] - pts[s2 - 1][0]) * k3, pts[s2 - 1][1] + (pts[s2][1] - pts[s2 - 1][1]) * k3]; break; }
+                run2 += segs[s2 - 1];
+              }
+            }
+          }
+        }
+        if (dp) { x.fillStyle = lineC; x.beginPath(); x.arc(dp[0], dp[1], r0, 0, 7); x.fill(); }
       }
     }
     // pills
