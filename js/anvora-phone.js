@@ -73,7 +73,7 @@
     x.fillStyle = col; x.beginPath(); x.arc(l + u * 8, by, u * 2.8, 0, 7); x.fill();
     x.font = '600 ' + (u * 3.2) + 'px ' + FALLBACK; x.fillText(st.uiUser, l + u * 13, by);
     x.font = '500 ' + (u * 3) + 'px ' + FALLBACK; x.fillStyle = soft; x.fillText(st.uiCaption, l + u * 5, by + u * 7);
-    x.font = '500 ' + (u * 2.6) + 'px ' + FALLBACK; x.fillText('♪ ' + st.uiAudio, l + u * 5, by + u * 13);
+    x.font = '500 ' + (u * 2.6) + 'px ' + FALLBACK; x.fillText(String.fromCharCode(9834) + ' ' + st.uiAudio, l + u * 5, by + u * 13);
     x.fillStyle = rgba(st.uiAccent, a); rr(x, l + u * 89, by + u * 10, u * 6, u * 6, u * 1.2); x.fill();
     if (st.nav) {
       var ny = t + H - u * 7;
