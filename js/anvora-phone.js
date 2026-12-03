@@ -35,7 +35,7 @@
   function icon(x, kind, cx, cy, s, col, lw) {
     x.save(); x.translate(cx, cy); x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw; x.lineJoin = 'round'; x.lineCap = 'round';
     x.beginPath();
-    if (kind === 'heart') { x.moveTo(0, s * 0.35); x.bezierCurveTo(-s * 0.9, -s * 0.2, -s * 0.45, -s * 0.85, 0, -s * 0.35); x.bezierCurveTo(s * 0.45, -s * 0.85, s * 0.9, -s * 0.2, 0, s * 0.35); x.stroke(); }
+    if (kind === 'heart') { x.translate(0, s * 0.1); x.moveTo(0, s * 0.35); x.bezierCurveTo(-s * 0.9, -s * 0.2, -s * 0.45, -s * 0.85, 0, -s * 0.35); x.bezierCurveTo(s * 0.45, -s * 0.85, s * 0.9, -s * 0.2, 0, s * 0.35); x.stroke(); }
     else if (kind === 'bubble') { x.arc(0, 0, s * 0.45, Math.PI * 0.75, Math.PI * 2.55); x.lineTo(-s * 0.48, s * 0.45); x.closePath(); x.stroke(); }
     else if (kind === 'send') { x.moveTo(-s * 0.5, -s * 0.35); x.lineTo(s * 0.5, -s * 0.45); x.lineTo(-s * 0.05, s * 0.5); x.lineTo(-s * 0.12, -s * 0.05); x.closePath(); x.stroke(); }
     else if (kind === 'dots') { [-1, 0, 1].forEach(function (k) { x.moveTo(k * s * 0.3 + s * 0.07, 0); x.arc(k * s * 0.3, 0, s * 0.07, 0, 7); }); x.fill(); }
@@ -56,12 +56,20 @@
     x.textBaseline = 'middle'; x.textAlign = 'left';
     x.font = '600 ' + (u * 4.4) + 'px ' + FALLBACK; x.fillStyle = col; x.fillText(st.uiTitle, l + u * 6, t + u * 8);
     icon(x, 'camera', l + u * 92, t + u * 8, u * 5.4, col, lw);
-    var rail = [['heart', st.likes], ['bubble', st.comments], ['send', ''], ['dots', '']], ry = t + H * 0.63;
-    rail.forEach(function (r, i) {
-      var yy = ry + i * u * 10.5; icon(x, r[0], l + u * 92, yy, u * 6, col, lw);
-      if (r[1]) { x.font = '500 ' + (u * 2.5) + 'px ' + FALLBACK; x.textAlign = 'center'; x.fillStyle = soft; x.fillText(r[1], l + u * 92, yy + u * 4.6); x.textAlign = 'left'; }
+    var by = t + H - u * (st.nav ? 31 : 20);
+    // side buttons: an even column, each icon with its count tucked underneath, stacked up from just above the username row
+    var rail = [['heart', st.likes], ['bubble', st.comments], ['send', st.shares], ['dots', '']];
+    var iconS = u * 6.6 * st.railSize / 100, lab = u * 2.8 * st.railSize / 100, gap = u * st.railGap, rx = l + L.w - u * st.railInset;
+    var blocks = rail.map(function (r) { var hgt = (r[0] === 'dots' ? iconS * 0.4 : iconS) + (r[1] ? lab * 1.6 : 0); return { r: r, h: hgt }; });
+    var y = by + u * 2 - blocks.reduce(function (s, b) { return s + b.h; }, 0) - gap * (blocks.length - 1);
+    x.save(); x.shadowColor = 'rgba(0,0,0,' + (0.35 * a) + ')'; x.shadowBlur = u * 1.2;
+    blocks.forEach(function (b) {
+      var ih = b.r[0] === 'dots' ? iconS * 0.4 : iconS;
+      icon(x, b.r[0], rx, y + ih / 2, iconS, col, lw * st.railSize / 100);
+      if (b.r[1]) { x.font = '600 ' + lab + 'px ' + FALLBACK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = col; x.fillText(b.r[1], rx, y + ih + lab * 0.95); x.textAlign = 'left'; }
+      y += b.h + gap;
     });
-    var by = t + H - u * 26;
+    x.restore();
     x.fillStyle = col; x.beginPath(); x.arc(l + u * 8, by, u * 2.8, 0, 7); x.fill();
     x.font = '600 ' + (u * 3.2) + 'px ' + FALLBACK; x.fillText(st.uiUser, l + u * 13, by);
     x.font = '500 ' + (u * 3) + 'px ' + FALLBACK; x.fillStyle = soft; x.fillText(st.uiCaption, l + u * 5, by + u * 7);
