@@ -26,6 +26,7 @@ Website for **Anvora**, a full-service marketing company.
 | Animation: Text (kinetic text, text carousel, roadmap; public) | `/animation-2/` |
 | Animation: Transitions (gradient and pixel transitions; public) | `/animation-3/` |
 | Animation: Showcases (photo carousel, phone showcase; public) | `/animation-4/` |
+| Animation: Tools (video background remover: AI person cut-out or colour key; public) | `/animation-5/` |
 | Greek Mythology (the full story, 14 parts, 95 chapters) | `/greek-mythology/` |
 | Ownership (public: who owns Anvora) | `/ownership/` |
 | Legal | `/legal/privacy-policy/`, `/legal/terms-and-conditions/`, `/legal/cookie-policy/`, `/legal/licensing-agreement/` |
