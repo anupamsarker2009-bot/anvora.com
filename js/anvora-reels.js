@@ -1,4 +1,4 @@
-/* Anvora reel effects: six overlay effects in the style of short-form "edited reel" videos.
+/* Anvora reel effects: six overlay effects, plus the green glow reel set (a glowing emerald background and twelve motion pieces), in the style of short-form "edited reel" videos.
    hologram projector · floating photo cards · profile showcase · badge stack · emphasis captions · number counter.
    One shared framework: background (your video/photo, a sample presenter, a colour or transparent), photo uploads,
    play/scrub, and frame-by-frame MP4 or transparent export. Everything runs in the browser; files never leave it. */
@@ -443,6 +443,568 @@
     }
   };
 
+  // ================================================================ green glow reel: a dark emerald glow background and the motion pieces placed on it
+  // (glowing video card with avatar bubbles, brief workflow, prize cards, people network, tossed cards, typed text in brackets,
+  //  rolling list, scramble text, big caption words, dot-grid stat and a scrolling thumbnail column)
+  function V(v, d) { return (v === undefined || v === null || v === '' || (typeof v === 'number' && isNaN(v))) ? d : v; }
+  function sb(x, v) { var m = x.getTransform ? x.getTransform() : null; return v * (m ? Math.sqrt(m.a * m.a + m.b * m.b) : 1); }
+  function pk(t, at, d) { return c01((t - at) / Math.max(0.01, d || 0.45)); }
+  function seg(x, x0, y0, x1, y1, k) { if (k <= 0) return; x.beginPath(); x.moveTo(x0, y0); x.lineTo(lerp(x0, x1, k), lerp(y0, y1, k)); x.stroke(); }
+  function drawCover(x, img, l, t, w, h, r) {
+    if (!img) return;
+    var iw = img.videoWidth || img.naturalWidth || img.width, ih = img.videoHeight || img.naturalHeight || img.height; if (!iw || !ih) return;
+    var k = Math.max(w / iw, h / ih); x.save(); rr(x, l, t, w, h, r); x.clip();
+    try { x.drawImage(img, l + (w - iw * k) / 2, t + (h - ih * k) / 2, iw * k, ih * k); } catch (e) {}
+    x.restore();
+  }
+  function brackets(x, l, t, w, h, arm, col, lw) {
+    x.save(); x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'square';
+    [[l, t, 1, 1], [l + w, t, -1, 1], [l, t + h, 1, -1], [l + w, t + h, -1, -1]].forEach(function (c) { x.beginPath(); x.moveTo(c[0], c[1] + arm * c[3]); x.lineTo(c[0], c[1]); x.lineTo(c[0] + arm * c[2], c[1]); x.stroke(); });
+    x.restore();
+  }
+  function mixc(a, b, k) { return mixHex(a, b, c01(k)); }
+
+  // sample head-and-shoulders portraits (used until you upload your own people)
+  var FACE = [['#C68A6A', '#2A1C16'], ['#8D5A41', '#141010'], ['#E0B094', '#4A2E1E'], ['#A8704F', '#1D1512'], ['#D9A07F', '#0F0C0B'], ['#B97A58', '#3A2418'], ['#F0C3A6', '#5B3A24'], ['#9C6648', '#0E0B0A']];
+  var faceCache = [];
+  function sampleFace(i) {
+    if (faceCache[i]) return faceCache[i];
+    var c = document.createElement('canvas'); c.width = c.height = 300; var x = c.getContext('2d'), p = FACE[i % FACE.length];
+    var g = x.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, '#F4F4F1'); g.addColorStop(1, '#D5D7D2'); x.fillStyle = g; x.fillRect(0, 0, 300, 300);
+    if (i % 4 === 2) { x.fillStyle = p[1]; rr(x, 96, 80, 108, 150, 50); x.fill(); }                       // long hair behind
+    x.fillStyle = '#FFFFFF'; x.beginPath(); x.ellipse(150, 330, 122, 112, 0, Math.PI, 0); x.fill();      // white tee
+    x.strokeStyle = '#E4E4E0'; x.lineWidth = 3; x.beginPath(); x.ellipse(150, 222, 30, 14, 0, 0, Math.PI); x.stroke();
+    x.fillStyle = p[0]; x.fillRect(130, 168, 40, 50);
+    x.beginPath(); x.ellipse(150, 135, 45, 57, 0, 0, TAU); x.fill();
+    x.fillStyle = p[1]; x.beginPath(); x.ellipse(150, 100, 49, i % 3 === 1 ? 40 : 30, 0, Math.PI, 0); x.fill();
+    if (i % 3 === 0) { x.globalAlpha = 0.6; x.beginPath(); x.ellipse(150, 165, 40, 28, 0, 0, Math.PI); x.fill(); x.globalAlpha = 1; }
+    x.fillStyle = '#2C6CF0'; x.beginPath(); x.arc(150, 262, 5, 0, TAU); x.fill();                          // a little logo on the tee
+    return (faceCache[i] = c);
+  }
+
+  // ---- the background: near-black, a soft drifting emerald glow, a fine LED-screen mesh, vignette and grain
+  var meshCache = {}, noiseTile = null;
+  function meshTile(gap, dot, mode) {
+    var g = Math.max(3, Math.round(gap)), key = g + '|' + dot + '|' + mode; if (meshCache[key]) return meshCache[key];
+    var c = document.createElement('canvas'); c.width = c.height = g; var x = c.getContext('2d'), r = Math.max(0.5, g * dot / 200);
+    if (mode === 'mesh') { x.fillStyle = '#000'; x.fillRect(0, 0, g, g); x.globalCompositeOperation = 'destination-out'; x.beginPath(); x.arc(g / 2, g / 2, r, 0, TAU); x.fill(); }
+    else { x.fillStyle = '#fff'; x.beginPath(); x.arc(g / 2, g / 2, r, 0, TAU); x.fill(); }
+    return (meshCache[key] = c);
+  }
+  function noise() {
+    if (noiseTile) return noiseTile;
+    var c = document.createElement('canvas'); c.width = c.height = 192; var x = c.getContext('2d'), d = x.createImageData(192, 192);
+    for (var i = 0; i < d.data.length; i += 4) { var v = Math.random() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
+    x.putImageData(d, 0, 0); return (noiseTile = c);
+  }
+  function glowBg(x, st, W, H, t, P) {
+    var m = Math.min(W, H), M = Math.max(W, H), s = V(st.gStrength, 100) / 100, col = V(st.gGlow, '#1F8A5B'), base = V(st.gBase, '#020805');
+    var a = TAU * (t || 0) / (P || 8) * Math.max(1, Math.round(V(st.gSpeed, 1))), dr = V(st.gDrift, 8) / 100;
+    x.save();
+    x.fillStyle = base; x.fillRect(0, 0, W, H);
+    function blob(cx, cy, rad, k, sx) {
+      if (k <= 0 || rad <= 0) return;
+      x.save(); x.translate(cx, cy); x.scale(sx, 1);
+      var g = x.createRadialGradient(0, 0, 0, 0, 0, rad);
+      g.addColorStop(0, rgba(col, Math.min(1, 0.85 * k))); g.addColorStop(0.32, rgba(col, Math.min(1, 0.5 * k))); g.addColorStop(0.68, rgba(col, 0.14 * k)); g.addColorStop(1, rgba(col, 0));
+      x.fillStyle = g; x.fillRect(-rad, -rad, rad * 2, rad * 2); x.restore();
+    }
+    var gx = W * V(st.gX, 40) / 100 + Math.sin(a) * W * dr, gy = H * V(st.gY, 10) / 100 + Math.sin(a + 1.3) * H * dr * 0.5;
+    blob(gx, gy, M * V(st.gSize, 52) / 100, s, 1.45);
+    if (V(st.g2, true)) blob(W - gx * 0.85 + Math.cos(a) * W * dr * 0.6, H * 0.62 + Math.cos(a + 0.7) * H * dr * 0.4, M * V(st.gSize, 52) / 100 * 0.62, s * 0.38, 1.3);
+    var vig = V(st.gVig, 70) / 100;
+    if (vig > 0) {
+      var lg = x.createLinearGradient(0, H * 0.4, 0, H); lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,0,0,' + (0.55 * vig) + ')'); x.fillStyle = lg; x.fillRect(0, 0, W, H);
+      var vg = x.createRadialGradient(W / 2, H * 0.42, m * 0.3, W / 2, H * 0.42, M * 0.78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,' + (0.7 * vig) + ')'); x.fillStyle = vg; x.fillRect(0, 0, W, H);
+    }
+    var mode = V(st.gDots, 'mesh');
+    if (mode !== 'off') {
+      var tile = meshTile(m * V(st.gDotGap, 8) / 1000, V(st.gDotSize, mode === 'mesh' ? 62 : 26), mode), pat = x.createPattern(tile, 'repeat');
+      x.globalAlpha = V(st.gDotOp, mode === 'mesh' ? 32 : 22) / 100; x.globalCompositeOperation = mode === 'mesh' ? 'source-over' : 'overlay';
+      x.fillStyle = pat; x.fillRect(0, 0, W, H);
+      x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+    }
+    var gr = V(st.gGrain, 10) / 100;
+    if (gr > 0) {
+      var fr = Math.floor((t || 0) * 24), np = x.createPattern(noise(), 'repeat');
+      x.save(); x.globalAlpha = gr * 0.45; x.globalCompositeOperation = 'overlay'; x.translate(-rand(fr) * 192, -rand(fr + 0.5) * 192);
+      x.fillStyle = np; x.fillRect(0, 0, W + 192, H + 192); x.restore();
+    }
+    x.restore();
+  }
+
+  // ---- 1. Glow background (with optional title)
+  FX.glowbg = {
+    loop: true,
+    len: function (st) { return st.len; },
+    draw: function (x, st, t, W, H, A) {
+      var L = lines(st.text); if (!L.length) return;
+      var m = Math.min(W, H), size = m * st.size / 100, f = fontOf(st, 500), lh = size * 1.12, e = st.textIn ? E.out(pk(t, 0.2, 0.9)) : 1;
+      x.save(); x.textAlign = 'center'; x.textBaseline = 'middle'; setFont(x, f, size); x.fillStyle = st.color; x.globalAlpha = e;
+      if (e < 1) x.filter = 'blur(' + sb(x, (1 - e) * size * 0.2) + 'px)';
+      var y0 = H * st.y / 100 - (L.length - 1) * lh / 2 + (1 - e) * size * 0.35;
+      L.forEach(function (q, i) { x.fillText(q, W * st.x / 100, y0 + i * lh); });
+      x.restore();
+    }
+  };
+
+  // ---- 2. Glowing video card: your clip shrinks from full screen into a glowing card, avatar bubbles pop in below
+  FX.glowcard = {
+    photos: true, faces: true,
+    len: function (st) { return st.len; },
+    draw: function (x, st, t, W, H, A) {
+      var m = Math.min(W, H), cw = m * st.size / 100, ch = cw / st.aspect, cx = W * st.x / 100, cy = H * st.y / 100;
+      var k = pk(t, st.first, st.dur), ke = E.smooth(k), media = A.card ? A.card.el : samplePresenter(1280, 720);
+      var l, tp, w, h, rad, al = 1, gk;
+      if (st.zoom) { l = lerp(0, cx - cw / 2, ke); tp = lerp(0, cy - ch / 2, ke); w = lerp(W, cw, ke); h = lerp(H, ch, ke); rad = lerp(0, cw * st.radius / 100, ke); gk = ke; }
+      else { if (k <= 0) return; var sc = lerp(0.82, 1, E.back(k)); w = cw * sc; h = ch * sc; l = cx - w / 2; tp = cy - h / 2; rad = cw * st.radius / 100 * sc; al = c01(k * 2.5); gk = E.out(k); }
+      x.save(); x.globalAlpha = al;
+      if (st.glow > 0 && gk > 0) {
+        x.save(); x.fillStyle = st.glowColor; x.shadowColor = rgba(st.glowColor, Math.min(1, gk * st.glow / 100));
+        x.shadowBlur = sb(x, m * 0.08 * st.glow / 100); rr(x, l, tp, w, h, rad); x.fill();
+        x.shadowBlur = sb(x, m * 0.025 * st.glow / 100); x.fill(); x.restore();
+      }
+      drawCover(x, media, l, tp, w, h, rad);
+      if (gk > 0 && st.glow > 0) { x.save(); x.globalAlpha = al * gk * 0.9; x.strokeStyle = lighten(st.glowColor, 0.35); x.lineWidth = m * 0.0035; rr(x, l, tp, w, h, rad); x.stroke(); x.restore(); }
+      var N = Math.max(0, Math.round(st.count));
+      if (N) {
+        var br = m * st.bubble / 100, rowW = cw * st.row / 100, baseY = cy + ch / 2 + br * st.drop / 100, mid = (N - 1) / 2, order = [], draws = [], i;
+        for (i = 0; i < N; i++) order.push(i);
+        order.sort(function (a, b) { return Math.abs(a - mid) - Math.abs(b - mid) || a - b; });
+        for (i = 0; i < N; i++) {
+          var d = N > 1 ? Math.abs(i - mid) / mid : 0, r = br * (1 - 0.34 * d), px = cx + (N > 1 ? (i / (N - 1) - 0.5) * rowW : 0), py = baseY - br * 0.6 * d * d;
+          var q = pk(t, st.bubblesAt + order.indexOf(i) * st.stagger, 0.45); if (q <= 0) continue;
+          draws.push({ i: i, d: d, r: r * E.back(q), px: px, py: py, a: c01(q * 3) });
+        }
+        draws.sort(function (a, b) { return b.d - a.d; });
+        draws.forEach(function (b) {
+          x.save(); x.globalAlpha = al * b.a; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = sb(x, b.r * 0.45); x.fillStyle = '#fff';
+          x.beginPath(); x.arc(b.px, b.py, b.r, 0, TAU); x.fill(); x.shadowBlur = 0;
+          var ri = b.r * 0.9; drawCover(x, A.photos[b.i % A.photos.length], b.px - ri, b.py - ri, ri * 2, ri * 2, ri);
+          x.restore();
+        });
+      }
+      x.restore();
+    }
+  };
+
+  // ---- 3. Brief workflow: a document tile, a code card that types itself, dashed lines branching out to people
+  FX.flow = {
+    photos: true, faces: true,
+    len: function (st) { var n = String(st.code || '').replace(/\n/g, '').length; return st.first + 1.25 + n / Math.max(1, st.cps) + 0.75 + Math.max(1, Math.round(st.count)) * 0.15 + st.hold; },
+    draw: function (x, st, t, W, H, A) {
+      var L = String(st.code || '').split('\n').slice(0, 14), N = Math.max(1, Math.min(5, Math.round(st.count)));
+      var s = W * st.size / 100 / 660, cx = W * st.x / 100, cy = H * st.y / 100, mint = st.mint, ink = st.ink, f = fontOf(st, 500);
+      var mono = "'Haffer Mono', ui-monospace, Menlo, Consolas, monospace";
+      var T0 = st.first, total = L.join('').length, tType = T0 + 1.25, tEnd = tType + total / Math.max(1, st.cps) + 0.15;
+      x.save(); x.translate(cx, cy); x.scale(s, s); x.translate(25, 0);
+      var leftEdge = -cx / s - 25, lineCol = rgba(st.line, 0.6);
+      x.strokeStyle = lineCol; x.lineWidth = 1.6; x.setLineDash([6, 6]);
+      seg(x, leftEdge, 0, -348, 0, pk(t, T0, 0.5));
+      seg(x, -252, 0, -200, 0, pk(t, T0 + 0.7, 0.25));
+      // the code card
+      var cw = 330, chh = 52 + L.length * 22 + 22, cl = -200, ct = -chh / 2;
+      var trunkX = 175, span = (N - 1) * 128;
+      seg(x, 130, 0, trunkX, 0, pk(t, tEnd, 0.25));
+      var kv = E.out(pk(t, tEnd + 0.2, 0.35));
+      if (kv > 0 && N > 1) { x.beginPath(); x.moveTo(trunkX, -span / 2 * kv); x.lineTo(trunkX, span / 2 * kv); x.stroke(); }
+      for (var i = 0; i < N; i++) { var yi = -span / 2 + i * 128; seg(x, trunkX, yi, 202, yi, pk(t, tEnd + 0.5 + i * 0.08, 0.2)); }
+      x.setLineDash([]);
+      function tile(tx, ty, sz, q, img) {
+        if (q <= 0) return; var sc = E.back(q);
+        x.save(); x.globalAlpha = c01(q * 3); x.translate(tx, ty); x.scale(sc, sc);
+        x.shadowColor = rgba(mint, 0.35); x.shadowBlur = sb(x, 22); x.fillStyle = mint; rr(x, -sz / 2, -sz / 2, sz, sz, 16); x.fill(); x.shadowBlur = 0;
+        if (img) drawCover(x, img, -sz / 2 + 5, -sz / 2 + 5, sz - 10, sz - 10, 12);
+        x.restore();
+      }
+      // document tile
+      var dq = pk(t, T0 + 0.35, 0.45);
+      tile(-300, 0, 96, dq, null);
+      if (dq > 0) {
+        var ds = E.back(dq); x.save(); x.globalAlpha = c01(dq * 3); x.translate(-300, 0); x.scale(ds, ds);
+        x.fillStyle = ink; rr(x, -19, -25, 38, 50, 5); x.fill(); x.fillStyle = mint;
+        [-12, -3, 6].forEach(function (yy, j) { x.fillRect(-11, yy, j === 2 ? 14 : 22, 3.5); });
+        x.restore();
+      }
+      var cq = pk(t, T0 + 0.85, 0.45);
+      if (cq > 0) {
+        var cs = lerp(0.9, 1, E.back(cq));
+        x.save(); x.globalAlpha = c01(cq * 2.5); x.translate(cl + cw / 2, 0); x.scale(cs, cs); x.translate(-(cl + cw / 2), 0);
+        x.shadowColor = rgba(mint, 0.3); x.shadowBlur = sb(x, 30); x.fillStyle = mint; rr(x, cl, ct, cw, chh, 12); x.fill(); x.shadowBlur = 0;
+        x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 1.5; x.stroke();
+        x.fillStyle = st.mintHi; rr(x, cl + 7, ct + 7, cw - 14, 30, 7); x.fill();
+        x.fillStyle = ink; rr(x, cl + 14, ct + 13, 50, 18, 4); x.fill();
+        x.textBaseline = 'middle'; x.font = '700 10px ' + mono; x.fillStyle = mint; x.textAlign = 'center'; x.fillText(String(st.tag || 'BRIEF').slice(0, 8), cl + 39, ct + 22.5);
+        x.textAlign = 'left'; x.font = '400 11px ' + mono; x.fillStyle = rgba(ink, 0.7); x.fillText(String(st.path || ''), cl + 72, ct + 22.5);
+        var shown = Math.floor(Math.max(0, t - tType) * st.cps), used = 0, caretX = cl + 20, caretY = ct + 63;
+        x.font = '400 13px ' + mono; x.fillStyle = ink;
+        for (var j = 0; j < L.length; j++) {
+          var ln = L[j], take = Math.max(0, Math.min(ln.length, shown - used)); used += ln.length;
+          var y = ct + 63 + j * 22;
+          if (take > 0) { x.fillText(ln.slice(0, take), cl + 20, y); caretX = cl + 20 + x.measureText(ln.slice(0, take)).width; caretY = y; }
+          if (take < ln.length) break;
+        }
+        if (t < tEnd + 0.3 && t >= tType && Math.floor(t * 3) % 2 === 0) { x.fillRect(caretX + 1, caretY - 8, 7, 16); }
+        x.restore();
+      }
+      for (var n = 0; n < N; n++) tile(250, -span / 2 + n * 128, 96, pk(t, tEnd + 0.6 + n * 0.15, 0.45), A.own ? A.photos[n % A.photos.length] : null);
+      for (n = 0; n < N; n++) {
+        var q2 = pk(t, tEnd + 0.6 + n * 0.15, 0.45); if (q2 <= 0 || A.own) continue;
+        var s2 = E.back(q2); x.save(); x.globalAlpha = c01(q2 * 3); x.translate(250, -span / 2 + n * 128); x.scale(s2, s2);
+        var g = x.createLinearGradient(0, -24, 0, 30); g.addColorStop(0, lighten(ink, 0.25)); g.addColorStop(1, ink);
+        x.fillStyle = g; x.beginPath(); x.arc(0, -10, 13, 0, TAU); x.fill(); x.beginPath(); x.ellipse(0, 26, 25, 22, 0, Math.PI, 0); x.fill();
+        x.restore();
+      }
+      x.restore();
+    }
+  };
+
+  // ---- 4. Prize cards: labelled pills pop in, link down to a price card that counts up, then a total card with a swipe-to-confirm bar
+  FX.prize = {
+    len: function (st) { var tl = FX.prize.times(st); return (st.pool ? tl.swipe + 0.8 : tl.countEnd) + st.hold; },
+    times: function (st) {
+      var n = Math.max(1, lines(st.labels).length), tp = st.first + (n - 1) * st.stagger + 0.35, bus = tp + 0.1, price = bus + 0.45, countEnd = price + 0.15 + st.countDur;
+      var p2 = countEnd + st.pause, pool = p2 + 0.35, poolEnd = pool + 0.25 + st.poolDur, swipe = poolEnd + 0.25;
+      return { bus: bus, price: price, countEnd: countEnd, p2: p2, pool: pool, poolEnd: poolEnd, swipe: swipe };
+    },
+    draw: function (x, st, t, W, H, A) {
+      var T = FX.prize.times(st), L = lines(st.labels); if (!L.length) L = ['Option 1'];
+      var s = W * st.size / 100 / 760, f = fontOf(st, 500), fb = fontOf(st, 700), mint = st.mint, ink = st.ink;
+      var opt = { decimals: 0, sep: st.sep };
+      x.save(); x.translate(W * st.x / 100, H * st.y / 100); x.scale(s, s);
+      var shift = st.pool ? E.smooth(pk(t, T.p2, 0.8)) * 235 : 0; x.translate(0, -shift + (st.pool ? 40 : 0));
+      // pills
+      setFont(x, f, 21); var ws = L.map(function (q) { return x.measureText(q).width + 44; }), gap = 24, rowW = ws.reduce(function (a, b) { return a + b; }, 0) + gap * (L.length - 1);
+      var px = -rowW / 2, centres = [], py = -150, ph = 58;
+      L.forEach(function (q, i) {
+        var w = ws[i], c = px + w / 2; centres.push(c); px += w + gap;
+        var k = pk(t, st.first + i * st.stagger, 0.4); if (k <= 0) return;
+        var ke = E.out(k), sc = lerp(0.9, 1, ke);
+        x.save(); x.globalAlpha = c01(k * 3); x.translate(c, py); x.scale(sc, sc);
+        x.shadowColor = ke < 1 ? rgba('#3FD0C0', 0.6 * (1 - ke)) : 'rgba(0,0,0,.35)'; x.shadowBlur = sb(x, 18);
+        x.fillStyle = mixc('#3FB8B0', st.pill, ke * 1.4); rr(x, -w / 2, -ph / 2, w, ph, 9); x.fill(); x.shadowBlur = 0;
+        x.globalAlpha *= c01((k - 0.35) * 3); x.fillStyle = st.pillText; x.textAlign = 'center'; x.textBaseline = 'middle'; setFont(x, f, 21); x.fillText(q, 0, 1);
+        x.restore();
+      });
+      // connector
+      var kb = pk(t, T.bus, 0.45);
+      if (kb > 0) {
+        x.save(); x.strokeStyle = rgba(mint, 0.7); x.lineWidth = 1.6;
+        var yb = py + ph / 2, ybus = -96, k1 = c01(kb * 3), k2 = c01(kb * 3 - 1), k3 = c01(kb * 3 - 2);
+        centres.forEach(function (c) { seg(x, c, yb, c, ybus, k1); });
+        if (centres.length > 1) { seg(x, 0, ybus, centres[0], ybus, k2); seg(x, 0, ybus, centres[centres.length - 1], ybus, k2); }
+        seg(x, 0, ybus, 0, -55, k3); x.restore();
+      }
+      // price card
+      var kp = pk(t, T.price, 0.45);
+      function cardBox(cxp, cyp, w, h, k) {
+        var sc = lerp(0.88, 1, E.back(k)); x.translate(cxp, cyp); x.scale(sc, sc); x.globalAlpha = c01(k * 3);
+        x.shadowColor = rgba(mint, 0.35); x.shadowBlur = sb(x, 28); x.fillStyle = mint; rr(x, -w / 2, -h / 2, w, h, 20); x.fill(); x.shadowBlur = 0;
+        x.strokeStyle = st.mintHi; x.lineWidth = 3; x.stroke();
+      }
+      function dollar(cx2, cy2, r, fill) {
+        x.fillStyle = fill; x.beginPath(); x.arc(cx2, cy2, r, 0, TAU); x.fill();
+        x.strokeStyle = ink; x.lineWidth = r * 0.09; x.beginPath(); x.arc(cx2, cy2, r * 0.55, 0, TAU); x.stroke();
+        x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; setFont(x, fb, r * 0.62); x.fillText(st.prefix.trim() || '$', cx2, cy2 + r * 0.03);
+      }
+      if (kp > 0) {
+        var w = 400, h = 110, v = lerp(st.from, st.to, E.out(pk(t, T.price + 0.15, st.countDur)));
+        x.save(); cardBox(0, 0, w, h, kp);
+        dollar(-w / 2 + 58, 0, 34, '#FFFFFF');
+        x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.fillStyle = rgba(ink, 0.75); setFont(x, fb, 11.5); x.fillText(String(st.amountLabel).toUpperCase(), -w / 2 + 110, -20);
+        var num = st.prefix + fmtNum(v, opt); x.fillStyle = ink; setFont(x, fb, 46); x.fillText(num, -w / 2 + 108, 28);
+        var nw = x.measureText(num).width; setFont(x, f, 21); x.fillStyle = rgba(ink, 0.8); x.fillText(st.suffix, -w / 2 + 112 + nw, 28);
+        x.restore();
+      }
+      // total card
+      if (st.pool) {
+        var kq = pk(t, T.pool, 0.5);
+        if (kq > 0) {
+          var w2 = 440, h2 = 200, top = -h2 / 2, l2 = -w2 / 2, v2 = lerp(st.poolFrom, st.poolTo, E.out(pk(t, T.pool + 0.25, st.poolDur))), sw = E.smooth(pk(t, T.swipe, 0.7));
+          x.save(); cardBox(0, 250, w2, h2, kq);
+          x.fillStyle = st.mintHi; rr(x, l2 + 22, top + 22, 26, 26, 6); x.fill();
+          x.fillStyle = ink; x.textAlign = 'center'; x.textBaseline = 'middle'; setFont(x, fb, 15); x.fillText(st.prefix.trim() || '$', l2 + 35, top + 36);
+          x.textAlign = 'left'; setFont(x, fb, 19); x.fillText(st.poolLabel, l2 + 58, top + 36);
+          x.textBaseline = 'alphabetic'; setFont(x, f, 14); x.fillStyle = rgba(ink, 0.55); x.fillText(st.poolLabel, l2 + 24, top + 100);
+          x.textAlign = 'right'; x.fillStyle = ink; setFont(x, fb, 30); x.fillText(st.prefix + fmtNum(v2, opt), l2 + w2 - 26, top + 102);
+          var bl = l2 + 20, bt = top + 128, bw = w2 - 40, bh = 46;
+          x.fillStyle = mixc('#E6F8EC', st.mintHi, sw); x.globalAlpha *= 1; rr(x, bl, bt, bw, bh, 10); x.fill();
+          x.textAlign = 'center'; x.textBaseline = 'middle'; setFont(x, f, 13.5);
+          if (sw < 1) { x.save(); x.globalAlpha *= 1 - sw; x.fillStyle = rgba(ink, 0.55); x.fillText(st.btn, bl + bw / 2, bt + bh / 2); x.restore(); }
+          if (sw > 0.6) { x.save(); x.globalAlpha *= c01((sw - 0.6) / 0.4); x.fillStyle = rgba(ink, 0.85); setFont(x, fb, 13.5); x.fillText(st.done, bl + bw / 2, bt + bh / 2); x.restore(); }
+          var kx = lerp(bl + 5, bl + bw - 41, sw);
+          if (sw < 1) { x.save(); x.globalAlpha *= 1 - c01((sw - 0.8) / 0.2); x.fillStyle = ink; rr(x, kx, bt + 5, 36, 36, 8); x.fill();
+            x.strokeStyle = mint; x.lineWidth = 3; x.beginPath(); x.moveTo(kx + 15, bt + 16); x.lineTo(kx + 22, bt + 23); x.lineTo(kx + 15, bt + 30); x.stroke(); x.restore(); }
+          x.restore();
+        }
+      }
+      x.restore();
+    }
+  };
+
+  // ---- 5. People network: photos scattered across the frame, linked by lines to a glowing name pill in the middle
+  FX.network = {
+    photos: true, faces: true,
+    len: function (st) { var N = Math.max(1, Math.round(st.count)); return Math.max(st.first + N * st.stagger + 0.5, st.first + st.pillAt + 0.3 + N * 0.035 + 1.1) + st.hold; },
+    nodes: function (st, W, H, pw, ph) {
+      var N = Math.max(1, Math.min(40, Math.round(st.count))), cols = Math.max(1, Math.round(Math.sqrt(N * W / H))), rows = Math.ceil(N / cols), out = [], cells = [];
+      for (var i = 0; i < cols * rows; i++) cells.push(i);
+      cells.sort(function (a, b) { return rand(a * 3.1 + st.seed) - rand(b * 3.1 + st.seed); });
+      var mx = W * st.margin / 100, my = H * st.margin / 100, cwid = (W - mx * 2) / cols, chei = (H - my * 2) / rows, cx = W * st.x / 100, cy = H * st.y / 100;
+      for (var n = 0; n < N; n++) {
+        var c = cells[n], gx = c % cols, gy = Math.floor(c / cols), r1 = rand(n * 9.7 + st.seed * 2.3), r2 = rand(n * 4.3 + st.seed * 5.1);
+        var px = mx + (gx + 0.5 + (r1 - 0.5) * 0.7) * cwid, py = my + (gy + 0.5 + (r2 - 0.5) * 0.7) * chei, sz = lerp(0.65, 1.2, rand(n * 2.9 + st.seed));
+        if (Math.abs(px - cx) < pw / 2 + 30 && Math.abs(py - cy) < ph / 2 + 40) py = cy + (py < cy ? -1 : 1) * (ph / 2 + 60 + chei * 0.15);
+        out.push({ x: px, y: py, s: sz, at: st.first + rand(n * 1.7 + st.seed * 0.7) * N * st.stagger, i: n });
+      }
+      return out;
+    },
+    draw: function (x, st, t, W, H, A) {
+      var m = Math.min(W, H), f = fontOf(st, 500), cx = W * st.x / 100, cy = H * st.y / 100, ph = m * st.pillH / 100, ts = ph * 0.42;
+      setFont(x, f, ts); var tw = x.measureText(st.label).width, logo = ph * 0.5, pw = tw + ph * 0.6 + (st.logo !== 'none' || A.avatar ? logo + ph * 0.22 : 0);
+      var nodes = FX.network.nodes(st, W, H, pw, ph), nS = m * st.size / 100, tPill = st.first + st.pillAt;
+      // lines first
+      var kl = t - tPill - 0.3;
+      if (kl > 0) {
+        x.save(); x.strokeStyle = rgba(st.line, 0.55); x.lineWidth = Math.max(1, m * 0.0016);
+        nodes.forEach(function (nd, j) {
+          var q = E.out(c01((kl - j * 0.035) / 0.45)), dx = nd.x + Math.sin(t * 0.7 + nd.i) * m * 0.004 * st.float, dy = nd.y + Math.cos(t * 0.6 + nd.i * 1.3) * m * 0.004 * st.float;
+          if (t >= nd.at) seg(x, cx, cy, dx, dy, q);
+        });
+        if (st.links) nodes.forEach(function (nd, j) {
+          var best = null, bd = 1e12; nodes.forEach(function (o) { if (o === nd) return; var d = (o.x - nd.x) * (o.x - nd.x) + (o.y - nd.y) * (o.y - nd.y); if (d < bd) { bd = d; best = o; } });
+          if (best && j % 2 === 0) seg(x, nd.x, nd.y, best.x, best.y, E.out(c01((kl - 0.4 - j * 0.03) / 0.45)));
+        });
+        x.restore();
+      }
+      nodes.forEach(function (nd) {
+        var q = pk(t, nd.at, 0.4); if (q <= 0) return;
+        var sz = nS * nd.s * E.back(q), dx = nd.x + Math.sin(t * 0.7 + nd.i) * m * 0.004 * st.float, dy = nd.y + Math.cos(t * 0.6 + nd.i * 1.3) * m * 0.004 * st.float;
+        x.save(); x.globalAlpha = c01(q * 3); x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = sb(x, sz * 0.25); x.fillStyle = '#ddd';
+        rr(x, dx - sz / 2, dy - sz / 2, sz, sz, sz * st.radius / 100); x.fill(); x.shadowBlur = 0;
+        drawCover(x, A.photos[nd.i % A.photos.length], dx - sz / 2, dy - sz / 2, sz, sz, sz * st.radius / 100); x.restore();
+      });
+      var kp = pk(t, tPill, 0.55);
+      if (kp > 0) {
+        var ke = E.out(kp), w = pw * lerp(0.15, 1, ke), wh = c01((kp - 0.35) / 0.4);
+        x.save(); x.shadowColor = rgba(st.glow, 0.9); x.shadowBlur = sb(x, ph * 0.7); x.fillStyle = mixc(st.glow, st.pill, wh);
+        x.globalAlpha = c01(kp * 3); rr(x, cx - w / 2, cy - ph / 2, w, ph, ph * 0.08); x.fill(); x.shadowBlur = sb(x, ph * 0.25); x.fill(); x.shadowBlur = 0;
+        x.globalAlpha *= wh; var lx = cx - pw / 2 + ph * 0.3;
+        if (A.avatar) { drawCover(x, A.avatar, lx, cy - logo / 2, logo, logo, logo * 0.2); lx += logo + ph * 0.22; }
+        else if (st.logo !== 'none') { icon(x, st.logo, lx + logo / 2, cy, logo, st.accent, logo * 0.12); lx += logo + ph * 0.22; }
+        x.fillStyle = st.pillText; x.textAlign = 'left'; x.textBaseline = 'middle'; setFont(x, f, ts); x.fillText(st.label, lx, cy + ts * 0.04);
+        x.restore();
+      }
+    }
+  };
+
+  // ---- 6. Tossed cards: photo cards fly in from below and land overlapping
+  FX.toss = {
+    photos: true,
+    len: function (st) { return st.len; },
+    draw: function (x, st, t, W, H, A) {
+      var N = Math.max(1, Math.min(10, Math.round(st.count))), cw = W * st.size / 100, ch = cw / st.aspect, cx = W * st.x / 100, cy = H * st.y / 100;
+      var ex = st.exitAt > 0 ? E.smooth(pk(t, st.exitAt, 0.6)) : 0;
+      for (var i = 0; i < N; i++) {
+        var q = pk(t, st.first + i * st.stagger, st.fly); if (q <= 0) continue;
+        var r1 = rand(i * 5.3 + st.seed), r2 = rand(i * 8.9 + st.seed * 1.7), r3 = rand(i * 2.1 + st.seed * 3.3), side = i % 2 ? 1 : -1;
+        var fx = cx + (r1 - 0.5) * cw * st.spread / 100, fy = cy + (r2 - 0.5) * ch * st.spread / 100 * 1.2, rot = (r3 - 0.5) * 2 * st.tilt * Math.PI / 180;
+        var ke = E.out(q), sx = fx + side * W * 0.18 * (1 - ke), sy = lerp(H + ch, fy, ke) - ex * (H + ch * 2) * (0.8 + r1 * 0.4);
+        var a = rot + side * 0.5 * (1 - ke) + ex * side * 0.4, fl = Math.sin(t * 1.2 + i * 1.7) * ch * 0.012 * st.float;
+        x.save(); x.translate(sx, sy + fl); x.rotate(a); x.globalAlpha = c01(q * 4) * (1 - ex * 0.6);
+        x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = sb(x, ch * 0.12); x.shadowOffsetY = sb(x, ch * 0.04);
+        var rad = cw * st.radius / 100, b = cw * st.border / 100;
+        x.fillStyle = b > 0 ? st.borderColor : '#222'; rr(x, -cw / 2, -ch / 2, cw, ch, rad); x.fill(); x.shadowColor = 'rgba(0,0,0,0)';
+        drawCover(x, A.photos[i % A.photos.length], -cw / 2 + b, -ch / 2 + b, cw - b * 2, ch - b * 2, Math.max(0, rad - b));
+        x.restore();
+      }
+    }
+  };
+
+  // ---- 7. Typed text in focus brackets: letters type in, newest ones tinted, with corner brackets that grow around the words
+  FX.focustype = {
+    len: function (st) { var L = lines(st.text), s = st.first; L.forEach(function (q) { s += q.length / Math.max(1, st.cps) + st.hold + 0.25; }); return s + 0.3; },
+    draw: function (x, st, t, W, H, A) {
+      var L = lines(st.text), m = Math.min(W, H), size = m * st.size / 100, f = fontOf(st, 500), cx = W * st.x / 100, cy = H * st.y / 100, s0 = st.first;
+      setFont(x, f, size); x.textBaseline = 'middle'; x.textAlign = 'left';
+      for (var i = 0; i < L.length; i++) {
+        var q = L[i], typeT = q.length / Math.max(1, st.cps), end = s0 + typeT + st.hold, last = i === L.length - 1;
+        if (t >= s0 && (t < end + 0.25 || last)) {
+          var u = t - s0, n = Math.min(q.length, Math.floor(u * st.cps + 1e-6) + (u > 0 ? 1 : 0)), exitA = last ? 1 : 1 - c01((t - end) / 0.25);
+          var full = x.measureText(q).width, shown = x.measureText(q.slice(0, n)).width, bw = st.grow ? shown : full;
+          var x0 = cx - (st.grow ? shown : full) / 2, padX = size * 0.45, padY = size * 0.42;
+          x.save(); x.globalAlpha = exitA;
+          if (st.brackets && n > 0) brackets(x, x0 - padX, cy - size * 0.5 - padY, bw + padX * 2, size + padY * 2, size * 0.2, st.accent, Math.max(1, size * 0.05));
+          for (var c = 0; c < n; c++) {
+            var age = u - c / st.cps; x.fillStyle = mixc(st.accent, st.color, age / st.tint);
+            x.fillText(q.charAt(c), x0 + x.measureText(q.slice(0, c)).width, cy);
+          }
+          x.restore();
+        }
+        s0 = end + 0.25;
+      }
+    }
+  };
+
+  // ---- 8. Rolling list: lines roll upward through a focus point; the line in focus is bright, the others fade
+  FX.roll = {
+    loop: true,
+    len: function (st) { return Math.max(1, lines(st.items).length) * st.step; },
+    draw: function (x, st, t, W, H, A) {
+      var L = lines(st.items); if (!L.length) return;
+      var n = L.length, m = Math.min(W, H), size = m * st.size / 100, lh = size * st.lh / 100, f = fontOf(st, 500), cx = W * st.x / 100, cy = H * st.y / 100;
+      var tl = t % (n * st.step), step = Math.floor(tl / st.step), local = tl - step * st.step, mv = Math.min(st.move, st.step * 0.95);
+      var p = step + E.smooth(c01((local - (st.step - mv)) / mv));
+      x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
+      for (var j = 0; j < n; j++) {
+        var d = ((j - p) % n + n * 1.5) % n - n / 2; if (n < 3 && Math.abs(d) > 1.01) continue;
+        var ad = Math.abs(d); if (ad > 2.3) continue;
+        var sc = 1 - (1 - st.small / 100) * Math.min(1, ad), a = lerp(1, st.dim / 100, Math.min(1, ad)) * c01(2.3 - ad);
+        setFont(x, f, size * sc); x.globalAlpha = a; x.fillStyle = st.color; x.fillText(L[j], cx, cy + d * lh);
+      }
+      if (st.brackets) {
+        var i0 = Math.floor(p) % n, i1 = (i0 + 1) % n, fr = p - Math.floor(p); setFont(x, f, size);
+        var w = lerp(x.measureText(L[i0]).width, x.measureText(L[i1]).width, fr), padX = size * 0.35, padY = size * 0.2;
+        x.globalAlpha = 1; brackets(x, cx - w / 2 - padX, cy - size / 2 - padY, w + padX * 2, size + padY * 2, size * 0.16, st.accent, Math.max(1, size * 0.045));
+      }
+      x.restore();
+    }
+  };
+
+  // ---- 9. Scramble text: phrases slide in, or resolve out of random symbols letter by letter
+  var GLYPHS = '!@#$%&*?/<>{}[]=+01ABDEGKMNRSTXZ';
+  FX.scramble = {
+    len: function (st) { return st.first + Math.max(1, lines(st.text).length) * st.hold + 0.4; },
+    draw: function (x, st, t, W, H, A) {
+      var L = lines(st.text), m = Math.min(W, H), size = m * st.size / 100, f = fontOf(st, 500), cx = W * st.x / 100, cy = H * st.y / 100;
+      x.save(); x.textBaseline = 'middle'; x.textAlign = 'left'; setFont(x, f, size);
+      for (var i = 0; i < L.length; i++) {
+        var u = t - st.first - i * st.hold, last = i === L.length - 1; if (u < 0 || (u > st.hold && !last)) continue;
+        var q = L[i], style = st.style === 'alt' ? (i % 2 ? 'scramble' : 'slide') : st.style, full = x.measureText(q).width, x0 = cx - full / 2;
+        var out = last ? 0 : c01((u - (st.hold - 0.3)) / 0.3);
+        x.save(); x.globalAlpha = 1 - out; if (out > 0) x.filter = 'blur(' + sb(x, out * size * 0.15) + 'px)';
+        if (style === 'slide') {
+          var k = E.out(c01(u / 0.6)); x.globalAlpha *= k; if (k < 1) x.filter = 'blur(' + sb(x, (1 - k) * size * 0.18) + 'px)';
+          x.fillStyle = st.color; x.fillText(q, x0 - size * 1.6 * (1 - k) + size * st.drift / 100 * u, cy);
+        } else {
+          var fr = Math.floor(t * st.rate);
+          for (var c = 0; c < q.length; c++) {
+            var ch = q.charAt(c); if (ch === ' ') continue;
+            var at = c / Math.max(1, q.length) * st.resolve, cxp = x0 + x.measureText(q.slice(0, c)).width;
+            if (u < at * 0.35) continue;
+            if (u >= at + 0.12) { x.fillStyle = st.color; x.fillText(ch, cxp, cy); }
+            else { x.fillStyle = st.accent; x.fillText(GLYPHS.charAt(Math.floor(rand(c * 13.1 + fr * 7.7 + i) * GLYPHS.length)), cxp, cy); }
+          }
+        }
+        x.restore();
+      }
+      x.restore();
+    }
+  };
+
+  // ---- 10. Big caption words: a small lead-in line, then big bold words that pop in, newest one in the accent colour
+  FX.bigword = {
+    len: function (st) { return st.first + Math.max(1, lines(st.lines).length) * st.hold; },
+    draw: function (x, st, t, W, H, A) {
+      var L = lines(st.lines), m = Math.min(W, H), big = m * st.size / 100, small = big * st.small / 100, fb = fontOf(st, 800), fs = fontOf(st, 500);
+      var ax = W * st.x / 100, ay = H * st.y / 100;
+      for (var i = 0; i < L.length; i++) {
+        var u = t - st.first - i * st.hold, last = i === L.length - 1; if (u < 0 || (u > st.hold && !last)) continue;
+        var parts = L[i].split('|'), lead = parts.length > 1 ? parts[0].trim() : '', word = (parts.length > 1 ? parts[1] : parts[0]).trim();
+        var lw = lead ? lead.split(/\s+/) : [], bw = word.split(/\s+/), bigAt = lw.length * 0.12 + (lead ? 0.15 : 0);
+        var out = last ? 0 : c01((u - (st.hold - 0.3)) / 0.3);
+        x.save(); x.globalAlpha = 1 - out; x.textBaseline = 'alphabetic';
+        if (st.shadow) { x.shadowColor = 'rgba(0,0,0,.4)'; x.shadowBlur = sb(x, big * 0.18); }
+        setFont(x, fb, big); var totalW = x.measureText(word).width, bx = st.align === 'center' ? ax - totalW / 2 : ax;
+        // lead-in words above the start of the big words
+        setFont(x, fs, small); var sx = st.align === 'center' ? ax - x.measureText(lead).width / 2 : bx + big * 0.04;
+        lw.forEach(function (w, j) {
+          var k = E.out(pk(u, j * 0.12, 0.3)); if (k <= 0) return; var pre = lw.slice(0, j).join(' ') + (j ? ' ' : '');
+          x.save(); x.globalAlpha *= k; x.fillStyle = st.leadColor; x.fillText(w, sx + x.measureText(pre).width, ay - big * 0.92 + small * 0.4 * (1 - k)); x.restore();
+        });
+        setFont(x, fb, big);
+        bw.forEach(function (w, j) {
+          var at = bigAt + j / st.wps, k = pk(u, at, 0.28); if (k <= 0) return;
+          var pre = bw.slice(0, j).join(' ') + (j ? ' ' : ''), wx = bx + x.measureText(pre).width, ww = x.measureText(w).width, sc = lerp(1.35, 1, E.out(k));
+          var newest = j === bw.length - 1 || u < bigAt + (j + 1) / st.wps, ageK = newest ? c01((u - at - st.accentFor) / 0.25) : 1;
+          x.save(); x.globalAlpha *= c01(k * 2.5); x.translate(wx + ww / 2, ay - big * 0.35); x.scale(sc, sc);
+          if (k < 1) x.filter = 'blur(' + sb(x, (1 - k) * big * 0.08) + 'px)';
+          x.fillStyle = mixc(st.accent, st.color, st.keepAccent && j === bw.length - 1 ? 0 : ageK); x.fillText(w, -ww / 2, big * 0.35); x.restore();
+        });
+        x.restore();
+      }
+    }
+  };
+
+  // ---- 11. Dot-grid stat: a grid of dots ripples in, a line reaches out and a big percentage counts up
+  FX.dotstat = {
+    len: function (st) { return st.first + (st.cols + st.rows) * st.wave + 0.6 + st.dur + st.hold; },
+    draw: function (x, st, t, W, H, A) {
+      var m = Math.min(W, H), sp = m * st.spacing / 100, cols = Math.max(1, Math.round(st.cols)), rows = Math.max(1, Math.round(st.rows)), gw = (cols - 1) * sp, gh = (rows - 1) * sp;
+      var big = m * st.size / 100, small = big * 0.2, sub = big * 0.1, fb = fontOf(st, 700), fs = fontOf(st, 500), lineLen = sp * st.line;
+      var tLine = st.first + (cols + rows) * st.wave + 0.2, v = lerp(st.from, st.to, E.out(pk(t, tLine + 0.4, st.dur)));
+      setFont(x, fb, big); var numTxt = st.prefix + fmtNum(st.to, { decimals: st.decimals, sep: 'comma' }) + st.suffix, numW = x.measureText(numTxt).width;
+      var groupW = gw + lineLen + small * 0.4 + numW, gx0 = W * st.x / 100 - groupW / 2, gy0 = H * st.y / 100 - gh / 2, r = sp * st.dot / 100;
+      x.save(); x.fillStyle = st.dotColor;
+      for (var c = 0; c < cols; c++) for (var rw = 0; rw < rows; rw++) {
+        var q = pk(t, st.first + ((cols - 1 - c) + rw) * st.wave, 0.3); if (q <= 0) continue;
+        x.globalAlpha = c01(q * 2) * 0.85; x.beginPath(); x.arc(gx0 + c * sp, gy0 + rw * sp, r * E.back(q), 0, TAU); x.fill();
+      }
+      var hx = gx0 + gw, hk = pk(t, tLine, 0.35);
+      if (hk > 0) {
+        x.globalAlpha = 1; x.fillStyle = st.accent; x.beginPath(); x.arc(hx, gy0, r * lerp(1, 1.9, E.back(hk)), 0, TAU); x.fill();
+        x.strokeStyle = st.accent; x.lineWidth = Math.max(1, m * 0.0018); seg(x, hx + r * 2.2, gy0, hx + lineLen, gy0, E.out(pk(t, tLine + 0.1, 0.4)));
+      }
+      var tx = hx + lineLen + small * 0.4, k1 = E.out(pk(t, tLine + 0.35, 0.4));
+      x.textAlign = 'left'; x.textBaseline = 'middle';
+      if (k1 > 0) { x.globalAlpha = k1; x.fillStyle = st.leadColor; setFont(x, fs, small); x.fillText(st.lead, tx, gy0); }
+      var k2 = E.out(pk(t, tLine + 0.4, 0.5));
+      if (k2 > 0) {
+        x.globalAlpha = k2; x.textBaseline = 'alphabetic'; x.fillStyle = st.accent; setFont(x, fb, big);
+        x.fillText(st.prefix + fmtNum(v, { decimals: st.decimals, sep: 'comma' }) + st.suffix, tx - big * 0.04, gy0 + small * 0.75 + big * 0.78 + big * 0.12 * (1 - k2));
+      }
+      var k3 = E.out(pk(t, tLine + 0.7, 0.5));
+      if (k3 > 0) {
+        x.globalAlpha = k3 * 0.85; x.fillStyle = st.leadColor; x.textBaseline = 'alphabetic'; setFont(x, fb, sub);
+        if ('letterSpacing' in x) x.letterSpacing = (sub * 0.22) + 'px';
+        x.fillText(String(st.label).toUpperCase(), tx, gy0 + small * 0.75 + big * 0.78 + sub * 1.9);
+      }
+      x.restore();
+    }
+  };
+
+  // ---- 12. Thumbnail column: a glowing side panel opens beside your video with a column of thumbnails scrolling up
+  FX.thumbs = {
+    photos: true, usesGlow: true,
+    len: function (st) { return st.len; },
+    draw: function (x, st, t, W, H, A) {
+      var m = Math.min(W, H), Wp = W * st.split / 100, open = E.smooth(pk(t, st.first, st.openDur)) * (st.exitAt > 0 ? 1 - E.smooth(pk(t, st.exitAt, st.openDur)) : 1), pw = Wp * open;
+      if (pw <= 0.5) return;
+      var left = st.side === 'right' ? W - pw : 0, edge = st.side === 'right' ? W - pw : pw, colX = st.side === 'right' ? W - pw + Wp / 2 : pw - Wp / 2;
+      x.save(); x.beginPath(); x.rect(left, 0, pw, H); x.clip();
+      glowBg(x, st, W, H, t, 8);
+      var tw = Wp * st.thumbW / 100, th = tw / st.aspect, gap = th * st.gap / 100, step = th + gap, list = A.photos, n = Math.max(list.length, Math.ceil(H / step) + 2), total = n * step;
+      var off = t * st.speed / 100 * H;
+      for (var j = 0; j < n; j++) {
+        var y = (((j * step - off) % total) + total) % total - step + (H % step) / 2; if (y > H || y + th < 0) continue;
+        var a = c01(Math.min(y + th, H - y) / (H * 0.16));
+        x.save(); x.globalAlpha = a; x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = sb(x, th * 0.12); x.fillStyle = '#111';
+        rr(x, colX - tw / 2, y, tw, th, tw * st.radius / 100); x.fill(); x.shadowBlur = 0;
+        drawCover(x, list[j % list.length], colX - tw / 2, y, tw, th, tw * st.radius / 100); x.restore();
+      }
+      x.restore();
+      x.save(); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = Math.max(1, m * 0.003); x.beginPath(); x.moveTo(edge, 0); x.lineTo(edge, H); x.stroke();
+      if (st.link) {
+        var ly = H * st.linkY / 100, r = m * st.linkSize / 100;
+        x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = sb(x, r * 0.5); x.fillStyle = '#fff'; x.beginPath(); x.arc(edge, ly, r, 0, TAU); x.fill(); x.shadowBlur = 0;
+        x.strokeStyle = st.ink; x.lineWidth = r * 0.11; x.lineCap = 'round';
+        rr(x, edge - r * 0.56, ly - r * 0.22, r * 0.56, r * 0.44, r * 0.22); x.stroke(); rr(x, edge, ly - r * 0.22, r * 0.56, r * 0.44, r * 0.22); x.stroke();
+        x.beginPath(); x.moveTo(edge - r * 0.22, ly); x.lineTo(edge + r * 0.22, ly); x.stroke();
+      }
+      x.restore();
+    }
+  };
+
   // ================================================================ shared widget
   var MUXER_URL = 'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.js';
   function loadScript(url, global) {
@@ -469,7 +1031,8 @@
   function loadImage(file) {
     return new Promise(function (ok, fail) { var u = URL.createObjectURL(file), img = new Image(); img.onload = function () { var k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c); }; img.onerror = function () { URL.revokeObjectURL(u); fail(); }; img.src = u; });
   }
-  function drawBackground(x, st, bg, W, H) {
+  function drawBackground(x, st, bg, W, H, t, P) {
+    if (st.bg === 'glow') { glowBg(x, st, W, H, t || 0, P || 8); return; }
     if (st.bg === 'transparent') { x.clearRect(0, 0, W, H); return; }
     if (st.bg === 'colour') { x.fillStyle = st.bgColor; x.fillRect(0, 0, W, H); return; }
     if (st.bg === 'dark') { x.fillStyle = '#0b0b0d'; x.fillRect(0, 0, W, H); var v = x.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, Math.max(W, H) * 0.7); v.addColorStop(0, 'rgba(255,255,255,.05)'); v.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = v; x.fillRect(0, 0, W, H); return; }
@@ -481,7 +1044,7 @@
     var kind = root.getAttribute('data-rx'), F = FX[kind];
     var cv = root.querySelector('[data-rx-canvas]'), stage = root.querySelector('.anv-rx__stage'), x = cv.getContext('2d');
     var status = root.querySelector('[data-rx-status]'), bar = root.querySelector('[data-rx-progress]'), scrub = root.querySelector('[data-rx-scrub]');
-    var st = { format: '9x16', font: null }, A = { photos: [], avatar: null }, bgMedia = null, userPhotos = [];
+    var fmtSel = root.querySelector('[data-rx-format]'), st = { format: (fmtSel && fmtSel.value) || '9x16', font: null }, A = { photos: [], avatar: null }, bgMedia = null, userPhotos = [];
     Array.prototype.forEach.call(root.querySelectorAll('[data-rx-opt]'), read);
     function read(el) {
       var k = el.getAttribute('data-rx-opt');
@@ -489,7 +1052,7 @@
       else if (el.type === 'range' || el.type === 'number' || el.hasAttribute('data-num')) st[k] = parseFloat(el.value);
       else st[k] = el.value;
     }
-    function photos() { A.photos = userPhotos.length ? userPhotos : [0, 1, 2, 3, 4, 5].map(samplePhoto); }
+    function photos() { A.own = userPhotos.length > 0; A.photos = A.own ? userPhotos : F.faces ? [0, 1, 2, 3, 4, 5, 6, 7].map(sampleFace) : [0, 1, 2, 3, 4, 5].map(samplePhoto); }
     photos();
     var playing = true, t = 0, last = 0;
     function len() { return Math.max(0.5, F.len(st)); }
@@ -505,11 +1068,12 @@
       root.querySelector('[data-rx-export]').textContent = st.bg === 'transparent' ? 'Download transparent video ↓' : 'Download video (MP4) ↓';
       var cr = root.querySelector('[data-rx-bgcolour]'); if (cr) cr.hidden = st.bg !== 'colour';
       var mr = root.querySelector('[data-rx-bgmedia]'); if (mr) mr.hidden = st.bg !== 'media';
+      var gr = root.querySelector('[data-rx-bgglow]'); if (gr) gr.hidden = !(st.bg === 'glow' || F.usesGlow);
     }
     function drawAt(tt) {
       var f = FORMATS[st.format], k = cv.width / f[0];
       x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.setTransform(k, 0, 0, k, 0, 0); x.filter = 'none';
-      drawBackground(x, st, bgMedia && bgMedia.el, f[0], f[1]);
+      drawBackground(x, st, bgMedia && bgMedia.el, f[0], f[1], tt, F.loop ? len() : 8);
       try { F.draw(x, st, tt, f[0], f[1], A); } catch (e) { status.textContent = 'Drawing error: ' + e.message; }
     }
     root._anvDraw = drawAt; root._anvState = st; root._anvAssets = A;
@@ -521,8 +1085,10 @@
         t += dt; if (t > T) { t = 0; if (bgMedia && bgMedia.kind === 'video') try { bgMedia.el.currentTime = 0; } catch (e) {} }
         scrub.value = Math.round(t / T * 1000);
       }
-      drawAt(t); requestAnimationFrame(tick);
+      if (visible) drawAt(t); requestAnimationFrame(tick);
     }
+    var visible = true;
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { visible = es[es.length - 1].isIntersecting; }, { rootMargin: '200px' }).observe(cv);
     size(); lenLabel(); showState(); requestAnimationFrame(tick);
     window.addEventListener('resize', size);
     var fontEl = root.querySelector('[data-font]');
@@ -541,13 +1107,14 @@
       if (el.hasAttribute('data-rx-format')) { st.format = el.value; size(); }
       if (el.hasAttribute('data-rx-bgfile') && el.files[0]) useBg(el.files[0]);
       if (el.hasAttribute('data-rx-photos') && el.files.length) addPhotos(el.files);
+      if (el.hasAttribute('data-rx-cardfile') && el.files[0]) useCard(el.files[0]);
       if (el.hasAttribute('data-rx-avatar') && el.files[0]) loadImage(el.files[0]).then(function (c) { A.avatar = c; status.textContent = 'Profile picture added.'; });
       el.value = el.type === 'file' ? '' : el.value;
     });
     root.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b || !root.contains(b)) return;
-      if (b.hasAttribute('data-rx-play')) { playing = !playing; b.textContent = playing ? 'Pause' : 'Play'; last = 0; if (bgMedia && bgMedia.kind === 'video') playing ? bgMedia.el.play().catch(function () {}) : bgMedia.el.pause(); }
-      if (b.hasAttribute('data-rx-replay')) { t = 0; playing = true; root.querySelector('[data-rx-play]').textContent = 'Pause'; if (bgMedia && bgMedia.kind === 'video') { bgMedia.el.currentTime = 0; bgMedia.el.play().catch(function () {}); } }
+      if (b.hasAttribute('data-rx-play')) { playing = !playing; b.textContent = playing ? 'Pause' : 'Play'; last = 0; if (bgMedia && bgMedia.kind === 'video') playing ? bgMedia.el.play().catch(function () {}) : bgMedia.el.pause(); cardVid(playing); }
+      if (b.hasAttribute('data-rx-replay')) { t = 0; playing = true; root.querySelector('[data-rx-play]').textContent = 'Pause'; if (bgMedia && bgMedia.kind === 'video') { bgMedia.el.currentTime = 0; bgMedia.el.play().catch(function () {}); } if (A.card && A.card.kind === 'video') { A.card.el.currentTime = 0; cardVid(true); } }
       if (b.hasAttribute('data-rx-clearphotos')) { userPhotos = []; photos(); renderTray(); }
       if (b.hasAttribute('data-rx-export')) doExport(b);
     });
@@ -565,6 +1132,15 @@
       var lab = root.querySelector('[data-rx-photocount]'); if (lab) lab.textContent = userPhotos.length ? userPhotos.length + ' yours' : 'Sample pictures';
     }
     renderTray();
+    function cardVid(on) { if (A.card && A.card.kind === 'video') { if (on) A.card.el.play().catch(function () {}); else A.card.el.pause(); } }
+    function useCard(file) {
+      var url = URL.createObjectURL(file);
+      if (/^video\//.test(file.type)) {
+        var v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+        v.onloadeddata = function () { cardVid(false); A.card = { kind: 'video', el: v }; v.play().catch(function () {}); status.textContent = 'Your clip is in the card (' + Math.round(v.duration * 10) / 10 + ' s). It stays on your device.'; };
+        v.src = url; v.load();
+      } else loadImage(file).then(function (c) { cardVid(false); A.card = { kind: 'image', el: c }; status.textContent = 'Your picture is in the card.'; });
+    }
     function useBg(file) {
       var url = URL.createObjectURL(file);
       if (/^video\//.test(file.type)) {
@@ -579,8 +1155,8 @@
       if (b.disabled) return;
       var label = b.textContent, f = FORMATS[st.format], W = f[0], H = f[1], t0 = performance.now(), snap = Object.assign({}, st), secs = Math.round(len() * 100) / 100, fps = snap.fps || 30;
       var out = document.createElement('canvas'); out.width = W; out.height = H; var ox = out.getContext('2d');
-      b.disabled = true; playing = false; if (bgMedia && bgMedia.kind === 'video') bgMedia.el.pause();
-      async function frameAt(i, fr) { var tt = i / fr; if (snap.bg === 'media' && bgMedia && bgMedia.kind === 'video') await seek(bgMedia.el, tt); ox.setTransform(1, 0, 0, 1, 0, 0); ox.filter = 'none'; drawBackground(ox, snap, bgMedia && bgMedia.el, W, H); F.draw(ox, snap, tt, W, H, A); return out; }
+      b.disabled = true; playing = false; if (bgMedia && bgMedia.kind === 'video') bgMedia.el.pause(); cardVid(false);
+      async function frameAt(i, fr) { var tt = i / fr; if (snap.bg === 'media' && bgMedia && bgMedia.kind === 'video') await seek(bgMedia.el, tt); if (A.card && A.card.kind === 'video') await seek(A.card.el, tt); ox.setTransform(1, 0, 0, 1, 0, 0); ox.filter = 'none'; drawBackground(ox, snap, bgMedia && bgMedia.el, W, H, tt, F.loop ? secs : 8); F.draw(ox, snap, tt, W, H, A); return out; }
       function progress(p) { b.textContent = 'Making video… ' + Math.round(p * 100) + '%'; bar.style.transform = 'scaleX(' + p + ')'; }
       try {
         if (snap.bg === 'transparent') {
@@ -615,9 +1191,10 @@
       }
       b.disabled = false; b.textContent = label; bar.style.transform = 'scaleX(0)'; playing = true; root.querySelector('[data-rx-play]').textContent = 'Pause';
       if (bgMedia && bgMedia.kind === 'video') bgMedia.el.play().catch(function () {});
+      cardVid(true);
     }
   }
   function init() { Array.prototype.forEach.call(document.querySelectorAll('[data-rx]:not([data-rx-init])'), function (el) { el.setAttribute('data-rx-init', '1'); Widget(el); }); }
-  window.anvRX = { init: init, FX: FX, samplePhoto: samplePhoto, samplePresenter: samplePresenter, fmtNum: fmtNum };
+  window.anvRX = { init: init, FX: FX, glowBg: glowBg, samplePhoto: samplePhoto, samplePresenter: samplePresenter, fmtNum: fmtNum };
   init();
 })();
