@@ -32,6 +32,8 @@ Website for **Anvora**, a full-service marketing company.
 | Animation: Reel 3D & cards (hologram projector, floating photo cards, profile showcase; public) | `/animation-6/` |
 | Animation: Green glow background & cards (green glow background loop, glowing video card, brief workflow, prize cards, people network, tossed cards; public) | `/animation-7/` |
 | Animation: Green glow text & data (typed text in brackets, rolling list, scramble text, big caption words, dot-grid stat, thumbnail column; public) | `/animation-8/` |
+| Animation: Red cinematic titles & cards (red stage background loop, glitch title, numbered skill cards, vertical smear transition, photo badges, giant word; public) | `/animation-9/` |
+| Animation: Dark documentary levels, news & captions (dark map background loop, level cards, newspaper headlines, stacked headline, comment keyword, giant faded word, document icons; public) | `/animation-10/` |
 | Greek Mythology (the full story, 14 parts, 95 chapters) | `/greek-mythology/` |
 | Ownership (public: who owns Anvora) | `/ownership/` |
 | Legal | `/legal/privacy-policy/`, `/legal/terms-and-conditions/`, `/legal/cookie-policy/`, `/legal/licensing-agreement/` |
