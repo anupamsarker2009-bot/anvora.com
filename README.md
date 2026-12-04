@@ -23,6 +23,7 @@ Website for **Anvora**, a full-service marketing company.
 | Storyboarding for SaaS (12 storyboards, 16:9 frames, private) | `/storyboarding-for-saas/` |
 | Marketing Funnels (guide with examples and calculator, private) | `/marketing-funnels/` |
 | Marketing Tools (ad budget planner, break-even, ROAS & ROI, LTV : CAC, funnel, pricing, ad metrics, lead value, marketing budget, engagement, UTM builder, ad copy checker, metrics glossary; public) | `/marketing-tools/` |
+| Marketing Glossary (121 business & marketing terms and short forms with formulas and examples; search, topic filter, A–Z; public) | `/marketing-glossary/` |
 | Animation: Backgrounds (flowing ribbons, chromatic background; public) | `/animation/` |
 | Animation: Text (kinetic text, text carousel, roadmap; public) | `/animation-2/` |
 | Animation: Transitions (gradient and pixel transitions; public) | `/animation-3/` |
