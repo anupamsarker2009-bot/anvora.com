@@ -7,9 +7,11 @@
   var ID = 'min';
   var BADGE = 'Edited live with GSAP';
   var DUR = 14.0;
-  var ACCENT = { red: '#e3121b', ism: '#1d3cc0', doc: '#ff5a36', min: '#f5b82e', kal: '#e3141b', gls: '#8b6cf0' }[ID] || '#e3121b';
+  var SW = 1080, SH = 1920;
+  var SRC = (window.VE_SRC_OVERRIDE || {})['min'] || 'raw.mp4', STREAM = false;
+  var ACCENT = { red: '#e3121b', ism: '#1d3cc0', doc: '#ff5a36', min: '#f5b82e', kal: '#e3141b', gls: '#8b6cf0', prc: '#8b6cf0' }[ID] || '#e3121b';
   var VEBG;
-  function VEC(el) { var c = el.getContext('2d'); c.scale(el.width / 1080, el.height / 1920); return c; }
+  function VEC(el) { var c = el.getContext('2d'); c.scale(el.width / SW, el.height / SH); return c; }
     // ===== Warm minimal edit: word-built two-size captions with gold hero words, a night photo with notification cards,
   // a picture-in-picture card, light infographics (equation, bars) and a checkerboard of faces =====
   var IMG = BASE + 'min/';
@@ -199,14 +201,14 @@
       ['caps', 'Show captions', 0, 0, 0, '', 'check'],
       ['capS', 'Caption size', 60, 160, 1, '%'], ['capY', 'Move captions', -500, 500, 5, 'px', 'signed']]],
     ['Motion & timing', [
-      ['push', (ID === 'ism' || ID === 'min' || ID === 'kal' || ID === 'gls') ? 'Push-in strength' : 'Punch-in strength', 0, 250, 1, '%']]
+      ['push', (ID === 'ism' || ID === 'min' || ID === 'kal' || ID === 'gls' || ID === 'prc') ? 'Push-in strength' : 'Punch-in strength', 0, 250, 1, '%']]
       .concat(ID === 'red' ? [['shake', 'Camera shake', 0, 250, 1, '%']] : [])
       .concat([['offset', 'Graphics timing', -0.4, 0.4, 0.02, 's', 'signed']])],
     ['Sound', [['voice', 'Voice volume', 0, 100, 1, '%'], ['fx', 'Sound effects', 0, 200, 1, '%']]]
   ];
   var REBUILD = { push: 1, shake: 1, off: 1 };
 
-  function fmt(t) { t = Math.max(0, t); return '0:' + ('0' + Math.floor(t)).slice(-2); }
+  function fmt(t) { t = Math.max(0, Math.floor(t)); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
   var isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
   function loadS() {
     var S = JSON.parse(JSON.stringify(DEFAULTS));
@@ -256,16 +258,17 @@
 
     // load both clips into memory so seeking is instant on any host (falls back to the plain URL)
     function loadInto(v, file) {
+      if (STREAM && file === SRC) { v.preload = 'auto'; v.src = BASE + file; return new Promise(function (ok) { if (v.readyState >= 2) ok(); else { v.addEventListener('loadeddata', ok, { once: true }); v.addEventListener('error', ok, { once: true }); } }); }
       return fetch(BASE + file).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
         .then(function (b) { v.src = URL.createObjectURL(b); })
         .catch(function () { v.src = BASE + file; })
         .then(function () { return new Promise(function (ok) { if (v.readyState >= 2) ok(); else { v.addEventListener('loadeddata', ok, { once: true }); v.addEventListener('error', ok, { once: true }); } }); });
     }
     root.classList.add('is--loading');
-    var ready = Promise.all([loadInto(aroll, 'raw.mp4'), useCut ? loadInto(cut, 'cutout.webm') : null]).then(function () { root.classList.remove('is--loading'); seek(T); });
+    var ready = Promise.all([loadInto(aroll, SRC), useCut ? loadInto(cut, 'cutout.webm') : null]).then(function () { root.classList.remove('is--loading'); seek(T); });
 
-    // fit the 1080x1920 stage into the screen
-    function fit() { stage.style.transform = 'scale(' + (screen.clientWidth / 1080) + ')'; }
+    // fit the stage into the screen
+    function fit() { stage.style.transform = 'scale(' + (screen.clientWidth / SW) + ')'; }
     fit();
     if (window.ResizeObserver) new ResizeObserver(fit).observe(screen); else window.addEventListener('resize', fit);
 
@@ -285,10 +288,10 @@
         var host = slot.querySelector('#ve-h-' + s.id);
         G.killTweensOf(host);
         host.innerHTML = s.html;
-        host.classList.toggle('is--off', !!(S.off[s.id] || (s.cap && !S.caps)));
+        host.classList.toggle('is--off', !!(S.off[s.group || s.id] || (s.cap && !S.caps)));
         if (host.classList.contains('is--off')) return;
         var Q = function (sel) { return host.querySelector(sel); };
-        var tl = s.fn(Q);
+        var tl = s.fn(Q, host);
         host.querySelectorAll('[data-start]').forEach(function (el) {
           var a = parseFloat(el.getAttribute('data-start')), d = parseFloat(el.getAttribute('data-duration'));
           if (a > 0) tl.set(el, { autoAlpha: 0 }, 0);
@@ -352,7 +355,7 @@
 
     // ---- playback clock: the video leads while it runs, then a wall clock carries the outro
     var T = 0, prevT = 0, playing = false, wall = 0;
-    function vidDur() { return aroll.duration || 13.53; }
+    function vidDur() { return aroll.duration || Math.min(DUR, 13.53); }
     function render() {
       master.time(Math.max(0, Math.min(T - S.offset, DUR - 0.001)));
       scrub.value = T; timeEl.textContent = fmt(T) + ' / ' + fmt(DUR);
@@ -406,6 +409,8 @@
 
     makeMaster(); applyLook();
     requestAnimationFrame(loop);
+    // hooks for frame-accurate offline rendering
+    root.__ve = { seek: function (t) { seek(t); }, pause: function () { pause(); }, video: aroll, ready: function () { return ready; }, sfx: SFX, dur: DUR };
 
     big.addEventListener('click', play);
     pp.addEventListener('click', function () { playing ? pause() : play(); });
@@ -451,7 +456,7 @@
       html += '</fieldset>';
     });
     html += '<fieldset class="ve-tune__grp is--shots"><legend>Shots</legend>'
-      + SCENES.filter(function (s) { return !s.cap; }).map(function (s) { return '<label class="ve-tune__check"><input type="checkbox" data-shot="' + s.id + '"' + (S.off[s.id] ? '' : ' checked') + '><span>' + (s.label || s.id) + '</span></label>'; }).join('')
+      + (function () { var seen = {}; return SCENES.filter(function (s) { var g = s.group || s.id; if (s.cap || seen[g]) return false; seen[g] = 1; return true; }); })().map(function (s) { var g = s.group || s.id; return '<label class="ve-tune__check"><input type="checkbox" data-shot="' + g + '"' + (S.off[g] ? '' : ' checked') + '><span>' + (s.label || g) + '</span></label>'; }).join('')
       + '</fieldset></div><div class="ve-tune__foot"><span class="ve-tune__note">Changes apply instantly and are remembered on this device.</span><button type="button" class="ve-tune__reset">Reset to the original edit</button></div></div>';
     tune.innerHTML = html;
     (tuneSlot || slot.querySelector('.ve-player')).appendChild(tune);
