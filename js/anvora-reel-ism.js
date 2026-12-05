@@ -1,0 +1,382 @@
+/* Anvora live reel edit: the raw clip plays in the page and GSAP edits it in real time.
+   A master GSAP timeline is driven by the video's own clock: titles, cards, canvas backgrounds,
+   punch-ins, the grade, a cutout layer for words behind the head and Web Audio sound hits. */
+(function () {
+  var BASE = '/videos/reel-edit/';
+  var ID = 'ism';
+  var BADGE = 'Edited live with GSAP';
+  var DUR = 14.0;
+  var VEBG;
+  function VEC(el) { var c = el.getContext('2d'); c.scale(el.width / 1080, el.height / 1920); return c; }
+    // ===== Clean blue explainer edit: split-screen panels, blue caption boxes, pixel labels, icon pills =====
+  var BLUE = '#1d3cc0', INK = '#141414';
+  // 5x7 bitmap font for the pixel labels (drawn as one SVG path, no font file needed)
+  var GLYPH = {
+    A: '01110100011000111111100011000110001', B: '11110100011000111110100011000111110', C: '01110100011000010000100001000101110',
+    D: '11110100011000110001100011000111110', E: '11111100001000011110100001000011111', F: '11111100001000011110100001000010000',
+    G: '01110100011000010111100011000101111', H: '10001100011000111111100011000110001', I: '01110001000010000100001000010001110',
+    J: '00111000100001000010000101001001100', K: '10001100101010011000101001001010001', L: '10000100001000010000100001000011111',
+    M: '10001110111010110101100011000110001', N: '10001100011100110101100111000110001', O: '01110100011000110001100011000101110',
+    P: '11110100011000111110100001000010000', Q: '01110100011000110001101011001001101', R: '11110100011000111110101001001010001',
+    S: '01111100001000001110000010000111110', T: '11111001000010000100001000010000100', U: '10001100011000110001100011000101110',
+    V: '10001100011000110001100010101000100', W: '10001100011000110101101011010101010', X: '10001100010101000100010101000110001',
+    Y: '10001100010101000100001000010000100', Z: '11111000010001000100010001000011111', "'": '00100001000100000000000000000000000',
+    '1': '00100011000010000100001000010001110', '0': '01110100011001110101110011000101110'
+  };
+  function pix(text, s) {
+    s = s || 5; var d = '', x = 0;
+    text.toUpperCase().split('').forEach(function (ch) {
+      if (ch === ' ') { x += 4; return; }
+      var g = GLYPH[ch]; if (!g) { x += 6; return; }
+      for (var i = 0; i < 35; i++) if (g.charAt(i) === '1') d += 'M' + (x + i % 5) * s + ' ' + Math.floor(i / 5) * s + 'h' + s + 'v' + s + 'h-' + s + 'z';
+      x += 6;
+    });
+    var w = Math.max(1, x - 1) * s;
+    return '<svg class="im-pix" width="' + w + '" height="' + 7 * s + '" viewBox="0 0 ' + w + ' ' + 7 * s + '" fill="currentColor" aria-label="' + text + '"><path d="' + d + '"/></svg>';
+  }
+  var ICON = {
+    person: '<circle cx="24" cy="16" r="8"/><path d="M8 42c2-9 8-14 16-14s14 5 16 14"/>',
+    crown: '<path d="M6 36 9 14l9 9 6-13 6 13 9-9 3 22z"/><path d="M8 42h32"/>',
+    target: '<circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="10"/><circle cx="24" cy="24" r="3" fill="currentColor"/>',
+    friends: '<circle cx="17" cy="16" r="6"/><circle cx="32" cy="18" r="5"/><path d="M5 40c1-8 6-12 12-12s11 4 12 12"/><path d="M28 29c6 0 11 3 13 10"/>',
+    moon: '<path d="M33 8a16 16 0 1 0 8 26A13 13 0 0 1 33 8z"/>',
+    play: '<rect x="5" y="12" width="38" height="24" rx="8"/><path d="M14 24h8M18 20v8"/><circle cx="31" cy="22" r="1.6" fill="currentColor"/><circle cx="35" cy="27" r="1.6" fill="currentColor"/>',
+    home: '<path d="M7 23 24 9l17 14"/><path d="M12 20v20h24V20"/><path d="M21 40V29h6v11"/>'
+  };
+  function icon(n, size) { return '<svg class="im-ico-svg" width="' + (size || 48) + '" height="' + (size || 48) + '" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">' + ICON[n] + '</svg>'; }
+  function tag(id, text, s) { return '<div class="im-row" id="' + id + '"><div class="im-tag">' + pix(text, s || 5) + '</div></div>'; }
+  function pill(id, ic, text) { return '<div class="im-pill" id="' + id + '"><span class="im-pill__ico">' + icon(ic, 46) + '</span>' + pix(text, 5) + '<i class="im-strike"></i></div>'; }
+  // the reference's blur-in: a soft blurred bar that snaps sharp
+  function blurIn(tl, el, at) { tl.fromTo(el, { autoAlpha: 0, filter: 'blur(14px)', scaleX: 1.08 }, { autoAlpha: 1, filter: 'blur(0px)', scaleX: 1, duration: 0.22, ease: 'power2.out' }, at); }
+  function pop(tl, el, at) { tl.fromTo(el, { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.24, ease: 'expo.out' }, at); }
+
+  var SPLITS = [[0, 1.36], [3.86, 5.04], [7.74, 9.95], [12.0, 14.0]];
+  function isSplit(t) { return SPLITS.some(function (r) { return t >= r[0] - 0.001 && t < r[1]; }); }
+  // word groups on their spoken starts (1-2 words a box, like the reference)
+  var CAPS = [[0.0, 'Jason Pargin'], [0.86, 'says,'], [1.36, 'accept that'], [2.26, 'all of your'], [2.62, 'heroes'], [2.9, 'are full'], [3.2, 'of sh*t.'],
+    [3.96, 'your heroes'], [4.44, 'aren’t gods.'], [5.04, 'they’re just'], [5.26, null], [6.0, 'who got'], [6.6, 'particularly'],
+    [7.0, 'good at'], [7.32, null], [7.74, 'by'], [8.0, 'sacrificing'], [8.5, 'literally'], [8.94, 'everything'], [9.46, 'else.'],
+    [10.04, 'That’s the'], [10.74, null], [11.0, 'that you'], [11.3, 'pay for'], [11.64, null], [12.0, 'and most'], [12.54, 'people'], [12.72, 'wouldn’t'], [13.02, 'pay it.'], [14.0, null]];
+  var capHtml = '';
+  CAPS.forEach(function (c, i) {
+    if (!c[1]) return;
+    var end = CAPS[i + 1][0], seam = isSplit(c[0]);
+    capHtml += '<div class="im-cap ' + (seam ? 'is--seam' : 'is--chest') + '" id="im-c' + i + '" data-start="' + c[0] + '" data-duration="' + (end - c[0]).toFixed(2) + '"><span id="im-cb' + i + '">' + c[1] + '</span></div>';
+  });
+
+  var CSS = [
+    '.im-panel{position:absolute;left:0;top:0;width:1080px;height:960px;overflow:hidden}',
+    '.im-white{background-color:#f5f5f3;background-image:linear-gradient(rgba(20,20,20,.055) 1.5px,transparent 1.5px),linear-gradient(90deg,rgba(20,20,20,.055) 1.5px,transparent 1.5px);background-size:60px 60px;background-position:-1px -1px}',
+    '.im-dark{background:radial-gradient(120% 90% at 50% 30%,#1b1c22 0%,#0b0b0d 70%)}',
+    '.im-row{position:absolute;left:0;width:1080px;display:flex;justify-content:center}',
+    '.im-tag{display:inline-flex;align-items:center;background:' + BLUE + ';color:#fff;padding:16px 22px;border-radius:10px}',
+    '.im-pix{display:block}',
+    '.im-pill{position:absolute;left:270px;width:540px;height:96px;display:flex;align-items:center;gap:26px;padding:0 18px;border-radius:14px;background:' + BLUE + ';color:#fff}',
+    '.im-pill__ico{flex:none;width:64px;height:64px;border-radius:10px;background:rgba(255,255,255,.16);display:grid;place-items:center}',
+    '.im-strike{position:absolute;left:-14px;right:-14px;top:45px;height:7px;background:' + INK + ';transform-origin:0 50%;transform:scaleX(0)}',
+    '.im-cond{position:absolute;left:-200px;width:1480px;text-align:center;transform:scaleX(.6);transform-origin:50% 50%}',
+    '.im-cond span{display:inline-block;font:700 172px/0.86 Georgia,"Times New Roman",serif;letter-spacing:-0.01em;color:#fff;white-space:nowrap}',
+    '.im-tile{position:absolute;width:220px;height:220px;border-radius:30px;background:#fff;box-shadow:0 18px 40px -18px rgba(0,0,0,.35),0 0 0 1px rgba(0,0,0,.06);display:grid;place-items:center;color:' + INK + '}',
+    '.im-x{position:absolute;width:84px;height:84px;border-radius:50%;background:' + BLUE + ';color:#fff;display:grid;place-items:center}',
+    '.im-dot{position:absolute;width:128px;height:128px;border-radius:50%;background:' + BLUE + ';color:#fff;display:grid;place-items:center}',
+    '.im-cap{position:absolute;left:0;width:1080px;text-align:center}',
+    '.im-cap.is--seam{top:922px}.im-cap.is--chest{top:1268px}',
+    '.im-cap span{display:inline-block;background:' + BLUE + ';color:#fff;font:700 46px/1 "VE Inter",Inter,system-ui,sans-serif;letter-spacing:-0.015em;padding:14px 20px 15px;border-radius:12px}'
+  ].join('\n');
+
+  var ISM_SCENES = [
+    // 1 · hook: split screen, dark panel with the title
+    { id: 'p1', start: 0, dur: 1.36, z: 10, css: CSS,
+      html: '<div class="im-panel im-dark">' + tag('p1-k', 'Jason Pargin says', 4).replace('class="im-row"', 'class="im-row" style="top:250px"')
+        + '<div class="im-cond" style="top:420px"><span id="p1-a">YOUR HEROES</span></div><div class="im-cond" style="top:600px"><span id="p1-b">AREN’T GODS</span></div></div>',
+      fn: function (Q) { var tl = gsap.timeline();
+        blurIn(tl, Q('#p1-k'), 0.02);
+        tl.fromTo(Q('#p1-a'), { autoAlpha: 0, filter: 'blur(16px)', y: 30 }, { autoAlpha: 1, filter: 'blur(0px)', y: 0, duration: 0.3, ease: 'power3.out' }, 0.12);
+        tl.fromTo(Q('#p1-b'), { autoAlpha: 0, filter: 'blur(16px)', y: 30 }, { autoAlpha: 1, filter: 'blur(0px)', y: 0, duration: 0.3, ease: 'power3.out' }, 0.36);
+        tl.fromTo([Q('#p1-a'), Q('#p1-b')], { scale: 1 }, { scale: 1.04, duration: 1.36, ease: 'none' }, 0);
+        return tl; } },
+    // 3 · "your heroes aren't gods": a flow from HEROES to GODS, and GODS gets crossed out
+    { id: 'p3', start: 3.86, dur: 1.18, z: 10, css: '',
+      html: '<div class="im-panel im-white">'
+        + '<div class="im-tile" id="p3-t1" style="left:150px;top:300px">' + icon('person', 120) + '</div>'
+        + '<div class="im-row" id="p3-l1" style="top:556px;left:-280px"><div class="im-tag">' + pix('HEROES', 4) + '</div></div>'
+        + '<svg id="p3-arr" style="position:absolute;left:400px;top:360px" width="280" height="110" viewBox="0 0 280 110" fill="none" stroke="' + INK + '" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path id="p3-path" d="M10 60c30-40 55 30 85 0s55-35 80 0 50 20 85-8"/><path id="p3-head" d="M238 30l24 22-30 10"/></svg>'
+        + '<div class="im-tile" id="p3-t2" style="left:710px;top:300px">' + icon('crown', 120) + '</div>'
+        + '<div class="im-x" id="p3-x" style="left:872px;top:262px"><svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M12 12l24 24M36 12 12 36"/></svg></div>'
+        + '<div class="im-row" id="p3-l2" style="top:556px;left:280px"><div class="im-tag">' + pix('GODS', 4) + '</div></div></div>',
+      fn: function (Q) { var tl = gsap.timeline(), path = Q('#p3-path'), len = 340;
+        pop(tl, Q('#p3-t1'), 0.06); blurIn(tl, Q('#p3-l1'), 0.16);
+        tl.fromTo(path, { strokeDasharray: len, strokeDashoffset: len }, { strokeDashoffset: 0, duration: 0.3, ease: 'power2.out' }, 0.42);
+        tl.fromTo(Q('#p3-head'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.05 }, 0.7);
+        pop(tl, Q('#p3-t2'), 0.82); blurIn(tl, Q('#p3-l2'), 0.88);
+        tl.fromTo(Q('#p3-x'), { autoAlpha: 0, scale: 1.6, rotation: -30 }, { autoAlpha: 1, scale: 1, rotation: 0, duration: 0.2, ease: 'expo.out' }, 0.96);
+        tl.fromTo(Q('#p3-t2'), { opacity: 1 }, { opacity: 0.45, duration: 0.15 }, 1.0);
+        return tl; } },
+    // 4 · full frame: REGULAR PEOPLE, then ONE THING
+    { id: 'o4', start: 5.04, dur: 2.7, z: 12, css: '',
+      html: tag('o4-a', 'Regular people', 5).replace('class="im-row"', 'class="im-row" style="top:1150px"')
+        + '<div class="im-row" id="o4-b" style="top:1132px"><div class="im-tag" style="gap:18px;padding:12px 22px 12px 14px"><span class="im-pill__ico" style="width:56px;height:56px">' + icon('target', 40) + '</span>' + pix('One thing', 5) + '</div></div>',
+      fn: function (Q) { var tl = gsap.timeline();
+        blurIn(tl, Q('#o4-a'), 0.22);
+        tl.to(Q('#o4-a'), { autoAlpha: 0, duration: 0.08 }, 2.1);
+        blurIn(tl, Q('#o4-b'), 2.26);
+        return tl; } },
+    // 5 · split: the things given up stack in, then all of them are struck out
+    { id: 'p5', start: 7.74, dur: 2.21, z: 10, css: '',
+      html: '<div class="im-panel im-white">' + tag('p5-k', 'What it costs', 4).replace('class="im-row"', 'class="im-row" style="top:118px"')
+        + pill('p5-1', 'friends', 'Friends').replace('class="im-pill"', 'class="im-pill" style="top:236px"')
+        + pill('p5-2', 'moon', 'Sleep').replace('class="im-pill"', 'class="im-pill" style="top:360px"')
+        + pill('p5-3', 'play', 'Hobbies').replace('class="im-pill"', 'class="im-pill" style="top:484px"')
+        + pill('p5-4', 'home', 'Family').replace('class="im-pill"', 'class="im-pill" style="top:608px"') + '</div>',
+      fn: function (Q) { var tl = gsap.timeline();
+        blurIn(tl, Q('#p5-k'), 0.04);
+        [0.26, 0.52, 0.76, 1.0].forEach(function (at, i) { blurIn(tl, Q('#p5-' + (i + 1)), at); });
+        [1.2, 1.28, 1.36, 1.44].forEach(function (at, i) {
+          var p = Q('#p5-' + (i + 1));
+          tl.fromTo(p.querySelector('.im-strike'), { scaleX: 0 }, { scaleX: 1, duration: 0.14, ease: 'power3.out' }, at);
+          tl.fromTo(p, { backgroundColor: BLUE }, { backgroundColor: '#b8bdc9', duration: 0.16, ease: 'power2.out' }, at + 0.04);
+        });
+        tl.fromTo(Q('.im-panel'), { scale: 1 }, { scale: 1.035, duration: 2.21, ease: 'none' }, 0);
+        return tl; } },
+    // 6 · full frame: THE PRICE OF ... SUCCESS
+    { id: 'o6', start: 9.95, dur: 2.05, z: 12, css: '',
+      html: tag('o6-a', 'The price of', 5).replace('class="im-row"', 'class="im-row" style="top:1046px"')
+        + '<div class="im-cond" style="top:1132px"><span id="o6-b" style="font-size:250px;text-shadow:0 10px 40px rgba(0,0,0,.45)">SUCCESS</span></div>',
+      fn: function (Q) { var tl = gsap.timeline();
+        blurIn(tl, Q('#o6-a'), 0.79);
+        tl.fromTo(Q('#o6-b'), { autoAlpha: 0, filter: 'blur(18px)', y: 40 }, { autoAlpha: 1, filter: 'blur(0px)', y: 0, duration: 0.26, ease: 'power3.out' }, 1.69);
+        return tl; } },
+    // 7 · split: most people (grey) wouldn't pay it
+    { id: 'p7', start: 12.0, dur: 2.0, z: 10, css: '',
+      html: (function () {
+        var h = '<div class="im-panel im-white">' + tag('p7-k', 'Most people', 4).replace('class="im-row"', 'class="im-row" style="top:118px"');
+        for (var i = 0; i < 12; i++) h += '<div class="im-dot" id="p7-d' + i + '" style="left:' + (236 + (i % 4) * 160) + 'px;top:' + (232 + Math.floor(i / 4) * 160) + 'px">' + icon('person', 70) + '</div>';
+        return h + tag('p7-t', 'Wouldn’t pay it'.replace('’', "'"), 5).replace('class="im-row"', 'class="im-row" style="top:760px"') + '</div>'; })(),
+      fn: function (Q) { var tl = gsap.timeline(), order = [3, 8, 0, 11, 6, 1, 9, 4, 7, 2];
+        blurIn(tl, Q('#p7-k'), 0.38);
+        for (var i = 0; i < 12; i++) pop(tl, Q('#p7-d' + i), 0.04 + i * 0.025);
+        order.forEach(function (n, k) { tl.fromTo(Q('#p7-d' + n), { backgroundColor: BLUE }, { backgroundColor: '#c3c7d1', duration: 0.12, ease: 'power2.out' }, 0.72 + k * 0.035); });
+        blurIn(tl, Q('#p7-t'), 1.02);
+        tl.fromTo(Q('.im-panel'), { scale: 1 }, { scale: 1.03, duration: 2.0, ease: 'none' }, 0);
+        return tl; } },
+    // captions: blue boxes, on the seam in split shots and on the chest in full shots
+    { id: 'cap', start: 0, dur: 14.0, z: 20, css: '', html: capHtml,
+      fn: function (Q) { var tl = gsap.timeline();
+        CAPS.forEach(function (c, i) { if (c[1]) tl.fromTo(Q('#im-cb' + i), { scale: 0.9, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.1, ease: 'power2.out' }, c[0]); });
+        return tl; } }
+  ];
+
+  var SCENES = ISM_SCENES;
+  var SFX = [{"src": "whoosh-short.mp3", "at": 0.0, "vol": 0.22, "dur": null, "fade": 0}, {"src": "whoosh-short.mp3", "at": 3.86, "vol": 0.22, "dur": null, "fade": 0}, {"src": "whoosh-short.mp3", "at": 7.74, "vol": 0.22, "dur": null, "fade": 0}, {"src": "whoosh-short.mp3", "at": 12.0, "vol": 0.22, "dur": null, "fade": 0}, {"src": "pop.mp3", "at": 0.02, "vol": 0.16, "dur": null, "fade": 0}, {"src": "pop.mp3", "at": 3.92, "vol": 0.16, "dur": null, "fade": 0}, {"src": "pop.mp3", "at": 4.68, "vol": 0.16, "dur": null, "fade": 0}, {"src": "pop.mp3", "at": 5.26, "vol": 0.18, "dur": null, "fade": 0}, {"src": "pop.mp3", "at": 7.3, "vol": 0.18, "dur": null, "fade": 0}, {"src": "pop.mp3", "at": 8.0, "vol": 0.14, "dur": null, "fade": 0}, {"src": "pop.mp3", "at": 8.26, "vol": 0.14, "dur": null, "fade": 0}, {"src": "pop.mp3", "at": 8.5, "vol": 0.14, "dur": null, "fade": 0}, {"src": "pop.mp3", "at": 8.74, "vol": 0.14, "dur": null, "fade": 0}, {"src": "pop.mp3", "at": 10.74, "vol": 0.18, "dur": null, "fade": 0}, {"src": "impact-bass-1.mp3", "at": 11.64, "vol": 0.32, "dur": 1.3, "fade": 0.5}, {"src": "pop.mp3", "at": 12.38, "vol": 0.16, "dur": null, "fade": 0}, {"src": "pop.mp3", "at": 13.02, "vol": 0.18, "dur": null, "fade": 0}];
+  var CUTS = [];
+  
+  var FONT_CSS = '@font-face{font-family:"Bebas Neue";src:url(' + BASE + 'BebasNeue.woff2) format("woff2");font-weight:400;font-display:block}'
+    + '@font-face{font-family:"VE Inter";src:url(' + BASE + 'Inter-400.woff2) format("woff2");font-weight:300 450;font-display:block}'
+    + '@font-face{font-family:"VE Inter";src:url(' + BASE + 'Inter-700.woff2) format("woff2");font-weight:451 900;font-display:block}';
+  var PLAYER_CSS = "\n.ve-player{--ve-red:#e3121b;width:100%;max-width:420px;margin:0 auto;color:#fff}\n.ve-screen{position:relative;width:100%;aspect-ratio:9/16;border-radius:28px;overflow:hidden;background:#000;cursor:pointer;\n  box-shadow:0 0 0 1px rgba(255,255,255,.14),0 50px 120px -40px rgba(227,18,27,.55);isolation:isolate}\n.ve-stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;background:#000}\n.ve-wrap{position:absolute;inset:0;transform-origin:50% 32%}\n.ve-wrap video{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover}\n.ve-vig{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%);pointer-events:none}\n.ve-scan,#ve-cut-wrap{visibility:hidden}\n.ve-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.34) 0 3px,transparent 3px 9px)}\n.ve-host{position:absolute;inset:0;pointer-events:none}\n.ve-scene{position:absolute;inset:0}\n.ve-stage.is--raw .ve-fx{visibility:hidden!important}\n.ve-stage.is--raw #ve-aroll{filter:none!important}\n.ve-stage.is--raw .ve-wrap{transform:none!important}\n.ve-stage.is--raw .ve-vig{display:none}\n.ve-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;mix-blend-mode:overlay}\n.ve-big{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:0;cursor:pointer;\n  background:var(--ve-red);color:#fff;display:grid;place-items:center;box-shadow:0 0 40px rgba(227,18,27,.7)}\n.ve-big svg{margin-left:4px}\n[data-reel].is--loading .ve-big{opacity:.55}\n[data-reel].is--loading .ve-big__ring{border-color:#fff;border-right-color:transparent;animation:veSpin .8s linear infinite}\n@keyframes veSpin{to{transform:rotate(360deg)}}\n.ve-big__ring{position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:vePulse 1.8s ease-out infinite}\n@keyframes vePulse{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}\n.ve-badge{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:.45em;padding:.45em .8em;border-radius:999px;\n  background:rgba(0,0,0,.62);font-size:12px;letter-spacing:.02em;pointer-events:none}\n.ve-badge__dot{width:7px;height:7px;border-radius:50%;background:var(--ve-red);box-shadow:0 0 10px var(--ve-red)}\n.ve-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-top:1rem;font-size:14px}\n.ve-pp{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer}\n.ve-pp .ve-i-pause{display:none}[data-reel].is--playing .ve-pp .ve-i-pause{display:inline}[data-reel].is--playing .ve-pp .ve-i-play{display:none}\n.ve-time{flex:none;font-variant-numeric:tabular-nums;opacity:.8;min-width:5.6em}\n.ve-scrub{flex:1 1 120px;min-width:0;accent-color:var(--ve-red);height:4px}\n.ve-seg{flex:none;display:flex;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px}\n.ve-seg button{font:inherit;font-size:13px;border:0;background:transparent;color:#fff;opacity:.7;padding:.45em .9em;border-radius:999px;cursor:pointer}\n.ve-seg button.is--on{background:#fff;color:#000;opacity:1}\n";
+
+  function fmt(t) { t = Math.max(0, t); return '0:' + ('0' + Math.floor(t)).slice(-2); }
+  var isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+
+  function build(root) {
+    root.setAttribute('data-reel-init', '1');
+    var G = window.gsap;
+    if (!G) return;
+    if (!document.getElementById('ve-reel-css-' + ID)) {
+      var st = document.createElement('style'); st.id = 've-reel-css-' + ID;
+      st.textContent = FONT_CSS + PLAYER_CSS + SCENES.map(function (s) { return s.css; }).join('\n');
+      document.head.appendChild(st);
+    }
+    var slot = root.querySelector('[data-reel-player]') || root;
+    slot.innerHTML =
+      '<div class="ve-player">'
+      + '<div class="ve-screen"><div class="ve-stage">'
+      + '<div id="ve-aroll-wrap" class="ve-wrap" style="z-index:1"><video id="ve-aroll" playsinline preload="auto"></video><div class="ve-vig"></div></div>'
+      + '<div id="ve-scan" class="ve-scan ve-fx" style="z-index:2"></div>'
+      + '<div id="ve-cut-wrap" class="ve-wrap ve-fx" style="z-index:6"><video id="ve-cut" muted playsinline preload="auto"></video></div>'
+      + SCENES.map(function (s) { return '<div class="ve-host ve-fx" id="ve-h-' + s.id + '" style="z-index:' + s.z + '">' + s.html + '</div>'; }).join('')
+      + '</div>'
+      + '<div class="ve-flash"></div>'
+      + '<button type="button" class="ve-big" aria-label="Play the edit"><span class="ve-big__ring"></span><svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button>'
+      + '<div class="ve-badge"><span class="ve-badge__dot"></span><span class="ve-badge__t">' + BADGE + '</span></div>'
+      + '</div>'
+      + '<div class="ve-bar">'
+      + '<button type="button" class="ve-pp" aria-label="Play"><svg viewBox="0 0 24 24" width="18" height="18"><path class="ve-i-play" d="M8 5.5v13l10.5-6.5z" fill="currentColor"/><g class="ve-i-pause" fill="currentColor"><rect x="6.5" y="5.5" width="4" height="13" rx="1"/><rect x="13.5" y="5.5" width="4" height="13" rx="1"/></g></svg></button>'
+      + '<span class="ve-time">0:00 / ' + fmt(DUR) + '</span>'
+      + '<input class="ve-scrub" type="range" min="0" max="' + DUR + '" step="0.01" value="0" aria-label="Seek">'
+      + '<div class="ve-seg" role="group" aria-label="Show"><button type="button" class="is--on" data-mode="edit">Edited</button><button type="button" data-mode="raw">Raw</button></div>'
+      + '</div></div>';
+
+    var screen = slot.querySelector('.ve-screen'), stage = slot.querySelector('.ve-stage');
+    var aroll = slot.querySelector('#ve-aroll'), cut = slot.querySelector('#ve-cut');
+    var big = slot.querySelector('.ve-big'), pp = slot.querySelector('.ve-pp'), timeEl = slot.querySelector('.ve-time');
+    var scrub = slot.querySelector('.ve-scrub'), segBtns = slot.querySelectorAll('.ve-seg button'), flash = slot.querySelector('.ve-flash');
+    var chaps = Array.prototype.slice.call(root.querySelectorAll('[data-ve-at]'));
+    var useCut = !isSafari && CUTS.length > 0;
+    if (!useCut) cut.parentNode.style.display = 'none';
+
+    // load both clips into memory so seeking is instant on any host (falls back to the plain URL)
+    function loadInto(v, file) {
+      return fetch(BASE + file).then(function (r) { if (!r.ok) throw 0; return r.blob(); })
+        .then(function (b) { v.src = URL.createObjectURL(b); })
+        .catch(function () { v.src = BASE + file; })
+        .then(function () { return new Promise(function (ok) { if (v.readyState >= 2) ok(); else { v.addEventListener('loadeddata', ok, { once: true }); v.addEventListener('error', ok, { once: true }); } }); });
+    }
+    root.classList.add('is--loading');
+    var ready = Promise.all([loadInto(aroll, 'raw.mp4'), useCut ? loadInto(cut, 'cutout.webm') : null]).then(function () { root.classList.remove('is--loading'); seek(T); });
+
+    // fit the 1080x1920 stage into the screen
+    function fit() { stage.style.transform = 'scale(' + (screen.clientWidth / 1080) + ')'; }
+    fit();
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(screen); else window.addEventListener('resize', fit);
+
+    // ---- the master timeline: every scene is its own GSAP timeline, nested at its start time
+    var master = G.timeline({ paused: true });
+    function span(el, s, d) {
+      if (s > 0) master.set(el, { autoAlpha: 0 }, 0);
+      master.set(el, { autoAlpha: 1 }, s);
+      master.set(el, { autoAlpha: 0 }, s + d);
+    }
+    SCENES.forEach(function (s) {
+      var host = slot.querySelector('#ve-h-' + s.id);
+      var Q = function (sel) { return host.querySelector(sel); };
+      var tl = s.fn(Q);
+      host.querySelectorAll('[data-start]').forEach(function (el) {
+        var a = parseFloat(el.getAttribute('data-start')), d = parseFloat(el.getAttribute('data-duration'));
+        if (a > 0) tl.set(el, { autoAlpha: 0 }, 0);
+        tl.set(el, { autoAlpha: 1 }, a);
+        tl.set(el, { autoAlpha: 0 }, a + d);
+      });
+      span(host, s.start, s.dur);
+      master.add(tl, s.start);
+    });
+    // footage moves for this edit: grade, layout changes, punch-ins
+    (function (master, span, aroll, cut, slot, G) {
+
+    var vig = slot.querySelector('.ve-vig'); if (vig) vig.style.display = 'none';
+    // natural, lightly warmed footage
+    master.set(aroll, { filter: 'contrast(1.06) saturate(1.04) sepia(0.06) brightness(1.01)' }, 0);
+    // full frame vs split screen (presenter drops into the bottom half), each shot with a slow linear push-in
+    var shots = [[0, 1.36, 1], [1.36, 3.86, 0], [3.86, 5.04, 1], [5.04, 7.74, 0], [7.74, 9.95, 1], [9.95, 12.0, 0], [12.0, 14.0, 1]];
+    shots.forEach(function (s) {
+      var split = s[2], d = s[1] - s[0];
+      master.set('#ve-aroll-wrap', { y: split ? 740 : 0, scale: 1 }, s[0]);
+      master.fromTo('#ve-aroll-wrap', { scale: 1 }, { scale: split ? 1.03 : 1.045, duration: d, ease: 'none', immediateRender: false }, s[0]);
+    });
+
+    })(master, span, aroll, cut, slot, G);
+    master.time(0.001); master.time(0);
+
+    // ---- sound: Web Audio buffers fired as the playhead crosses each hit
+    var ctx = null, bufs = {}, rawMode = false;
+    function audioInit() {
+      if (ctx) return;
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      ctx = new AC();
+      SFX.forEach(function (s) {
+        if (bufs[s.src]) return; bufs[s.src] = 'loading';
+        fetch(BASE + 'sfx/' + s.src).then(function (r) { return r.arrayBuffer(); })
+          .then(function (b) { return new Promise(function (ok, no) { ctx.decodeAudioData(b, ok, no); }); })
+          .then(function (buf) { bufs[s.src] = buf; }).catch(function () { bufs[s.src] = null; });
+      });
+    }
+    function hit(s) {
+      var buf = bufs[s.src]; if (!ctx || !buf || buf === 'loading') return;
+      var src = ctx.createBufferSource(), g = ctx.createGain(), t0 = ctx.currentTime;
+      src.buffer = buf; g.gain.value = s.vol; src.connect(g); g.connect(ctx.destination);
+      var d = s.dur || buf.duration;
+      if (s.fade) { g.gain.setValueAtTime(s.vol, t0 + Math.max(0, d - s.fade)); g.gain.linearRampToValueAtTime(0.0001, t0 + d); }
+      src.start(t0, 0, d);
+    }
+
+    // ---- playback clock: the video leads while it runs, then a wall clock carries the outro
+    var T = 0, prevT = 0, playing = false, wall = 0;
+    function vidDur() { return aroll.duration || 13.53; }
+    function render() {
+      master.time(Math.min(T, DUR - 0.001));
+      scrub.value = T; timeEl.textContent = fmt(T) + ' / ' + fmt(DUR);
+      var on = -1; chaps.forEach(function (c, i) { if (T >= parseFloat(c.getAttribute('data-ve-at')) - 0.01) on = i; });
+      chaps.forEach(function (c, i) { c.classList.toggle('is--on', i === on); });
+    }
+    function syncCut() {
+      if (!useCut) return;
+      var inWin = CUTS.some(function (w) { return T >= w[0] - 0.3 && T < w[1]; });
+      if (inWin && !rawMode) {
+        if (Math.abs(cut.currentTime - T) > 0.12) cut.currentTime = T;
+        if (playing && cut.paused) cut.play().catch(function () {});
+        if (!playing && !cut.paused) cut.pause();
+      } else if (!cut.paused) cut.pause();
+    }
+    function setPlaying(v) {
+      playing = v; root.classList.toggle('is--playing', v);
+      pp.setAttribute('aria-label', v ? 'Pause' : 'Play');
+    }
+    function play() {
+      if (root.classList.contains('is--loading')) { ready.then(play); return; }
+      audioInit(); if (ctx && ctx.state === 'suspended') ctx.resume();
+      if (T >= DUR - 0.02) seek(0);
+      setPlaying(true); wall = performance.now();
+      if (T < vidDur() - 0.05) { aroll.currentTime = T; aroll.play().catch(function () {}); }
+      hideBig();
+    }
+    function hideBig() { if (big.style.display !== 'none' && !big.__hiding) { big.__hiding = 1; G.to(big, { autoAlpha: 0, scale: 1.4, duration: 0.35, ease: 'power2.in', onComplete: function () { big.style.display = 'none'; big.__hiding = 0; } }); } }
+    function pause() { setPlaying(false); aroll.pause(); cut.pause(); }
+    function seek(t, keep) {
+      T = prevT = Math.max(0, Math.min(DUR, t));
+      if (T < vidDur() - 0.02) aroll.currentTime = T;
+      if (useCut) cut.currentTime = T;
+      wall = performance.now();
+      if (playing && T < vidDur() - 0.05 && aroll.paused) aroll.play().catch(function () {});
+      render(); syncCut();
+    }
+    function loop() {
+      if (!document.body.contains(root)) { aroll.pause(); cut.pause(); return; }
+      if (playing) {
+        var nowMs = performance.now();
+        if (!aroll.paused && !aroll.ended && aroll.currentTime > 0) T = aroll.currentTime;
+        else if (T >= vidDur() - 0.06 || aroll.ended) T += (nowMs - wall) / 1000;
+        wall = nowMs;
+        if (!rawMode) SFX.forEach(function (s) { if (prevT < s.at && s.at <= T && T - s.at < 0.3) hit(s); });
+        if (T >= DUR) { T = DUR; pause(); big.style.display = ''; G.killTweensOf(big); big.__hiding = 0; G.fromTo(big, { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(2)' }); }
+        prevT = T; render(); syncCut();
+      }
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    big.addEventListener('click', play);
+    pp.addEventListener('click', function () { playing ? pause() : play(); });
+    screen.addEventListener('click', function (e) { if (e.target.closest('.ve-big')) return; playing ? pause() : play(); });
+    scrub.addEventListener('input', function () { hideBig(); seek(parseFloat(scrub.value)); });
+    aroll.addEventListener('ended', function () { wall = performance.now(); });
+    chaps.forEach(function (c) {
+      c.addEventListener('click', function (e) {
+        e.preventDefault();
+        seek(parseFloat(c.getAttribute('data-ve-at')));
+        if (!playing) play();
+        var r = screen.getBoundingClientRect();
+        if (r.bottom < 80 || r.top > window.innerHeight - 80) screen.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+    });
+    // edited vs raw: the effects layer wipes away with a flash
+    segBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        var raw = b.getAttribute('data-mode') === 'raw'; if (raw === rawMode) return;
+        rawMode = raw;
+        segBtns.forEach(function (x) { x.classList.toggle('is--on', x === b); });
+        G.fromTo(flash, { opacity: 0.85 }, { opacity: 0, duration: 0.5, ease: 'power2.out' });
+        stage.classList.toggle('is--raw', raw);
+        syncCut();
+      });
+    });
+    // pause when the player scrolls out of view
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting && playing) pause(); }); }, { threshold: 0.15 }).observe(screen);
+    document.fonts && document.fonts.load('700 46px "VE Inter"').then(function () { render(); });
+    render();
+  }
+
+  function init() { document.querySelectorAll('[data-reel="' + ID + '"]:not([data-reel-init])').forEach(build); }
+  window.anvReels = window.anvReels || {};
+  window.anvReels[ID] = { init: init };
+  init();
+})();

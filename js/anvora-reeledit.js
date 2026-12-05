@@ -3,6 +3,8 @@
    punch-ins, the grade, a cutout layer for words behind the head and Web Audio sound hits. */
 (function () {
   var BASE = '/videos/reel-edit/';
+  var ID = 'red';
+  var BADGE = 'Edited live with GSAP';
   var DUR = 15.3;
   var VEBG;
   function VEC(el) { var c = el.getContext('2d'); c.scale(el.width / 1080, el.height / 1920); return c; }
@@ -288,10 +290,11 @@
   }}];
   var SFX = [{"src": "whoosh-short.mp3", "at": 0.0, "vol": 0.5, "dur": 0.57, "fade": 0.0}, {"src": "whoosh.mp3", "at": 1.22, "vol": 0.55, "dur": 0.57, "fade": 0.0}, {"src": "glitch-1.mp3", "at": 2.62, "vol": 0.5, "dur": 0.8, "fade": 0.25}, {"src": "impact-bass-2.mp3", "at": 3.38, "vol": 0.6, "dur": 1.2, "fade": 0.4}, {"src": "whoosh-short.mp3", "at": 3.6, "vol": 0.5, "dur": 0.57, "fade": 0.0}, {"src": "impact-bass-1.mp3", "at": 4.7, "vol": 0.65, "dur": 1.2, "fade": 0.4}, {"src": "glitch-3.mp3", "at": 5.26, "vol": 0.35, "dur": 0.8, "fade": 0.25}, {"src": "whoosh-short.mp3", "at": 6.36, "vol": 0.5, "dur": 0.57, "fade": 0.0}, {"src": "pop.mp3", "at": 6.5, "vol": 0.35, "dur": 0.72, "fade": 0.0}, {"src": "whoosh-cinematic.mp3", "at": 7.66, "vol": 0.45, "dur": 1.4, "fade": 0.4}, {"src": "glitch-2.mp3", "at": 8.5, "vol": 0.35, "dur": 0.8, "fade": 0.25}, {"src": "impact-bass-2.mp3", "at": 9.46, "vol": 0.5, "dur": 1.2, "fade": 0.4}, {"src": "impact-bass-1.mp3", "at": 10.74, "vol": 0.6, "dur": 1.2, "fade": 0.4}, {"src": "glitch-1.mp3", "at": 11.64, "vol": 0.4, "dur": 0.8, "fade": 0.25}, {"src": "whoosh.mp3", "at": 11.92, "vol": 0.5, "dur": 0.57, "fade": 0.0}, {"src": "glitch-2.mp3", "at": 12.72, "vol": 0.45, "dur": 0.8, "fade": 0.25}, {"src": "impact-bass-2.mp3", "at": 13.02, "vol": 0.6, "dur": 2.2, "fade": 0.6}];
   var CUTS = [[3.86, 5.26], [9.95, 12.0]];
+  
   var FONT_CSS = '@font-face{font-family:"Bebas Neue";src:url(' + BASE + 'BebasNeue.woff2) format("woff2");font-weight:400;font-display:block}'
     + '@font-face{font-family:"VE Inter";src:url(' + BASE + 'Inter-400.woff2) format("woff2");font-weight:300 450;font-display:block}'
     + '@font-face{font-family:"VE Inter";src:url(' + BASE + 'Inter-700.woff2) format("woff2");font-weight:451 900;font-display:block}';
-  var PLAYER_CSS = "\n.ve-player{--ve-red:#e3121b;width:100%;max-width:420px;margin:0 auto;color:#fff}\n.ve-screen{position:relative;width:100%;aspect-ratio:9/16;border-radius:28px;overflow:hidden;background:#000;cursor:pointer;\n  box-shadow:0 0 0 1px rgba(255,255,255,.14),0 50px 120px -40px rgba(227,18,27,.55);isolation:isolate}\n.ve-stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;background:#000}\n.ve-wrap{position:absolute;inset:0;transform-origin:50% 32%}\n.ve-wrap video{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover}\n.ve-vig{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%);pointer-events:none}\n.ve-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.34) 0 3px,transparent 3px 9px)}\n.ve-host{position:absolute;inset:0;pointer-events:none}\n.ve-scene{position:absolute;inset:0}\n.ve-stage.is--raw .ve-fx{visibility:hidden!important}\n.ve-stage.is--raw #ve-aroll{filter:none!important}\n.ve-stage.is--raw .ve-wrap{transform:none!important}\n.ve-stage.is--raw .ve-vig{display:none}\n.ve-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;mix-blend-mode:overlay}\n.ve-big{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:0;cursor:pointer;\n  background:var(--ve-red);color:#fff;display:grid;place-items:center;box-shadow:0 0 40px rgba(227,18,27,.7)}\n.ve-big svg{margin-left:4px}\n[data-reel].is--loading .ve-big{opacity:.55}\n[data-reel].is--loading .ve-big__ring{border-color:#fff;border-right-color:transparent;animation:veSpin .8s linear infinite}\n@keyframes veSpin{to{transform:rotate(360deg)}}\n.ve-big__ring{position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:vePulse 1.8s ease-out infinite}\n@keyframes vePulse{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}\n.ve-badge{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:.45em;padding:.45em .8em;border-radius:999px;\n  background:rgba(0,0,0,.62);font-size:12px;letter-spacing:.02em;pointer-events:none}\n.ve-badge__dot{width:7px;height:7px;border-radius:50%;background:var(--ve-red);box-shadow:0 0 10px var(--ve-red)}\n.ve-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-top:1rem;font-size:14px}\n.ve-pp{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer}\n.ve-pp .ve-i-pause{display:none}[data-reel].is--playing .ve-pp .ve-i-pause{display:inline}[data-reel].is--playing .ve-pp .ve-i-play{display:none}\n.ve-time{flex:none;font-variant-numeric:tabular-nums;opacity:.8;min-width:5.6em}\n.ve-scrub{flex:1 1 120px;min-width:0;accent-color:var(--ve-red);height:4px}\n.ve-seg{flex:none;display:flex;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px}\n.ve-seg button{font:inherit;font-size:13px;border:0;background:transparent;color:#fff;opacity:.7;padding:.45em .9em;border-radius:999px;cursor:pointer}\n.ve-seg button.is--on{background:#fff;color:#000;opacity:1}\n";
+  var PLAYER_CSS = "\n.ve-player{--ve-red:#e3121b;width:100%;max-width:420px;margin:0 auto;color:#fff}\n.ve-screen{position:relative;width:100%;aspect-ratio:9/16;border-radius:28px;overflow:hidden;background:#000;cursor:pointer;\n  box-shadow:0 0 0 1px rgba(255,255,255,.14),0 50px 120px -40px rgba(227,18,27,.55);isolation:isolate}\n.ve-stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;background:#000}\n.ve-wrap{position:absolute;inset:0;transform-origin:50% 32%}\n.ve-wrap video{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover}\n.ve-vig{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%);pointer-events:none}\n.ve-scan,#ve-cut-wrap{visibility:hidden}\n.ve-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.34) 0 3px,transparent 3px 9px)}\n.ve-host{position:absolute;inset:0;pointer-events:none}\n.ve-scene{position:absolute;inset:0}\n.ve-stage.is--raw .ve-fx{visibility:hidden!important}\n.ve-stage.is--raw #ve-aroll{filter:none!important}\n.ve-stage.is--raw .ve-wrap{transform:none!important}\n.ve-stage.is--raw .ve-vig{display:none}\n.ve-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;mix-blend-mode:overlay}\n.ve-big{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:0;cursor:pointer;\n  background:var(--ve-red);color:#fff;display:grid;place-items:center;box-shadow:0 0 40px rgba(227,18,27,.7)}\n.ve-big svg{margin-left:4px}\n[data-reel].is--loading .ve-big{opacity:.55}\n[data-reel].is--loading .ve-big__ring{border-color:#fff;border-right-color:transparent;animation:veSpin .8s linear infinite}\n@keyframes veSpin{to{transform:rotate(360deg)}}\n.ve-big__ring{position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:vePulse 1.8s ease-out infinite}\n@keyframes vePulse{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}\n.ve-badge{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:.45em;padding:.45em .8em;border-radius:999px;\n  background:rgba(0,0,0,.62);font-size:12px;letter-spacing:.02em;pointer-events:none}\n.ve-badge__dot{width:7px;height:7px;border-radius:50%;background:var(--ve-red);box-shadow:0 0 10px var(--ve-red)}\n.ve-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-top:1rem;font-size:14px}\n.ve-pp{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer}\n.ve-pp .ve-i-pause{display:none}[data-reel].is--playing .ve-pp .ve-i-pause{display:inline}[data-reel].is--playing .ve-pp .ve-i-play{display:none}\n.ve-time{flex:none;font-variant-numeric:tabular-nums;opacity:.8;min-width:5.6em}\n.ve-scrub{flex:1 1 120px;min-width:0;accent-color:var(--ve-red);height:4px}\n.ve-seg{flex:none;display:flex;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px}\n.ve-seg button{font:inherit;font-size:13px;border:0;background:transparent;color:#fff;opacity:.7;padding:.45em .9em;border-radius:999px;cursor:pointer}\n.ve-seg button.is--on{background:#fff;color:#000;opacity:1}\n";
 
   function fmt(t) { t = Math.max(0, t); return '0:' + ('0' + Math.floor(t)).slice(-2); }
   var isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
@@ -300,8 +303,8 @@
     root.setAttribute('data-reel-init', '1');
     var G = window.gsap;
     if (!G) return;
-    if (!document.getElementById('ve-reel-css')) {
-      var st = document.createElement('style'); st.id = 've-reel-css';
+    if (!document.getElementById('ve-reel-css-' + ID)) {
+      var st = document.createElement('style'); st.id = 've-reel-css-' + ID;
       st.textContent = FONT_CSS + PLAYER_CSS + SCENES.map(function (s) { return s.css; }).join('\n');
       document.head.appendChild(st);
     }
@@ -316,7 +319,7 @@
       + '</div>'
       + '<div class="ve-flash"></div>'
       + '<button type="button" class="ve-big" aria-label="Play the edit"><span class="ve-big__ring"></span><svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button>'
-      + '<div class="ve-badge"><span class="ve-badge__dot"></span><span class="ve-badge__t">Edited live with GSAP</span></div>'
+      + '<div class="ve-badge"><span class="ve-badge__dot"></span><span class="ve-badge__t">' + BADGE + '</span></div>'
       + '</div>'
       + '<div class="ve-bar">'
       + '<button type="button" class="ve-pp" aria-label="Play"><svg viewBox="0 0 24 24" width="18" height="18"><path class="ve-i-play" d="M8 5.5v13l10.5-6.5z" fill="currentColor"/><g class="ve-i-pause" fill="currentColor"><rect x="6.5" y="5.5" width="4" height="13" rx="1"/><rect x="13.5" y="5.5" width="4" height="13" rx="1"/></g></svg></button>'
@@ -330,7 +333,7 @@
     var big = slot.querySelector('.ve-big'), pp = slot.querySelector('.ve-pp'), timeEl = slot.querySelector('.ve-time');
     var scrub = slot.querySelector('.ve-scrub'), segBtns = slot.querySelectorAll('.ve-seg button'), flash = slot.querySelector('.ve-flash');
     var chaps = Array.prototype.slice.call(root.querySelectorAll('[data-ve-at]'));
-    var useCut = !isSafari;
+    var useCut = !isSafari && CUTS.length > 0;
     if (!useCut) cut.parentNode.style.display = 'none';
 
     // load both clips into memory so seeking is instant on any host (falls back to the plain URL)
@@ -368,17 +371,17 @@
       span(host, s.start, s.dur);
       master.add(tl, s.start);
     });
-    // footage: the grade, a black-and-white beat with scanlines, the cutout windows
+    // footage moves for this edit: grade, layout changes, punch-ins
+    (function (master, span, aroll, cut, slot, G) {
     var WARM = 'contrast(1.14) saturate(0.88) sepia(0.14) brightness(0.95)';
     var MONO = 'grayscale(1) contrast(1.14) brightness(0.92)';
     master.set([aroll, cut], { filter: WARM }, 0);
     master.set(aroll, { filter: MONO }, 5.26);
     master.set(aroll, { filter: WARM }, 6.42);
     span('#ve-scan', 5.26, 1.16);
-    span('#ve-cut-wrap', CUTS[0][0], CUTS[0][1] - CUTS[0][0]);
-    master.set('#ve-cut-wrap', { autoAlpha: 1 }, CUTS[1][0]);
-    master.set('#ve-cut-wrap', { autoAlpha: 0 }, CUTS[1][1]);
-    // punch-ins and camera shakes on the hits
+    span('#ve-cut-wrap', 3.86, 1.4);
+    master.set('#ve-cut-wrap', { autoAlpha: 1 }, 9.95);
+    master.set('#ve-cut-wrap', { autoAlpha: 0 }, 12.0);
     var W1 = ['#ve-aroll-wrap', '#ve-cut-wrap'];
     master.set(W1, { scale: 1, x: 0 }, 0);
     master.set(W1, { scale: 1.12 }, 3.96);
@@ -388,6 +391,7 @@
     master.to(W1, { keyframes: [{ x: -12, duration: 0.04 }, { x: 10, duration: 0.05 }, { x: -6, duration: 0.05 }, { x: 0, duration: 0.08 }], ease: 'none' }, 10.74);
     master.set(W1, { scale: 1.18 }, 11.64);
     master.set(W1, { scale: 1 }, 12.0);
+    })(master, span, aroll, cut, slot, G);
     master.time(0.001); master.time(0);
 
     // ---- sound: Web Audio buffers fired as the playhead crosses each hit
@@ -498,7 +502,8 @@
     render();
   }
 
-  function init() { document.querySelectorAll('[data-reel]:not([data-reel-init])').forEach(build); }
-  window.anvReel = { init: init };
+  function init() { document.querySelectorAll('[data-reel="' + ID + '"]:not([data-reel-init])').forEach(build); }
+  window.anvReels = window.anvReels || {};
+  window.anvReels[ID] = { init: init };
   init();
 })();
