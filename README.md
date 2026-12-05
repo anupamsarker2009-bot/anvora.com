@@ -34,8 +34,8 @@ Website for **Anvora**, a full-service marketing company.
 | Animation: Green glow text & data (typed text in brackets, rolling list, scramble text, big caption words, dot-grid stat, thumbnail column; public) | `/animation-8/` |
 | Animation: Red cinematic titles & cards (red stage background loop, glitch title, numbered skill cards, vertical smear transition, photo badges, giant word; public) | `/animation-9/` |
 | Animation: Dark documentary levels, news & captions (dark map background loop, level cards, newspaper headlines, stacked headline, comment keyword, giant faded word, document icons; public) | `/animation-10/` |
-| Live video edit with GSAP (a raw podcast clip edited live in the browser: GSAP master timeline synced to the video, canvas backgrounds, cutout layer for words behind the head, Web Audio sound hits, Edited/Raw toggle, shot list; public) | `/video-edit/` |
-| Live video edit, clean blue style (the same raw clip edited live with GSAP: split screens with white grid panels, blue caption boxes, 5x7 pixel-lettered labels, icon pills, tall serif headline, Edited/Raw toggle, shot list; public) | `/video-edit-2/` |
+| Live video edit with GSAP (a raw podcast clip edited live in the browser: GSAP master timeline synced to the video, canvas backgrounds, cutout layer for words behind the head, Web Audio sound hits, Edited/Raw toggle, shot list, Customise panel for colour, grade, captions, punch-ins, timing, sound and per-shot on/off saved on the device; public) | `/video-edit/` |
+| Live video edit, clean blue style (the same raw clip edited live with GSAP: split screens with white grid panels, blue caption boxes, 5x7 pixel-lettered labels, icon pills, tall serif headline, Edited/Raw toggle, shot list, Customise panel for colour, grade, captions, punch-ins, timing, sound and per-shot on/off saved on the device; public) | `/video-edit-2/` |
 | Greek Mythology (the full story, 14 parts, 95 chapters) | `/greek-mythology/` |
 | Ownership (public: who owns Anvora) | `/ownership/` |
 | Legal | `/legal/privacy-policy/`, `/legal/terms-and-conditions/`, `/legal/cookie-policy/`, `/legal/licensing-agreement/` |

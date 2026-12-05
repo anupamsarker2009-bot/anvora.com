@@ -1,11 +1,13 @@
 /* Anvora live reel edit: the raw clip plays in the page and GSAP edits it in real time.
    A master GSAP timeline is driven by the video's own clock: titles, cards, canvas backgrounds,
-   punch-ins, the grade, a cutout layer for words behind the head and Web Audio sound hits. */
+   punch-ins, the grade, a cutout layer for words behind the head and Web Audio sound hits.
+   A Customise panel changes the edit live: colour, grade, captions, motion, timing, sound and shots. */
 (function () {
   var BASE = '/videos/reel-edit/';
   var ID = 'ism';
   var BADGE = 'Edited live with GSAP';
   var DUR = 14.0;
+  var ACCENT = ID === 'red' ? '#e3121b' : '#1d3cc0';
   var VEBG;
   function VEC(el) { var c = el.getContext('2d'); c.scale(el.width / 1080, el.height / 1920); return c; }
     // ===== Clean blue explainer edit: split-screen panels, blue caption boxes, pixel labels, icon pills =====
@@ -86,7 +88,7 @@
 
   var ISM_SCENES = [
     // 1 · hook: split screen, dark panel with the title
-    { id: 'p1', start: 0, dur: 1.36, z: 10, css: CSS,
+    { id: 'p1', label: 'Split-screen hook', start: 0, dur: 1.36, z: 10, css: CSS,
       html: '<div class="im-panel im-dark">' + tag('p1-k', 'Jason Pargin says', 4).replace('class="im-row"', 'class="im-row" style="top:250px"')
         + '<div class="im-cond" style="top:420px"><span id="p1-a">YOUR HEROES</span></div><div class="im-cond" style="top:600px"><span id="p1-b">AREN’T GODS</span></div></div>',
       fn: function (Q) { var tl = gsap.timeline();
@@ -96,7 +98,7 @@
         tl.fromTo([Q('#p1-a'), Q('#p1-b')], { scale: 1 }, { scale: 1.04, duration: 1.36, ease: 'none' }, 0);
         return tl; } },
     // 3 · "your heroes aren't gods": a flow from HEROES to GODS, and GODS gets crossed out
-    { id: 'p3', start: 3.86, dur: 1.18, z: 10, css: '',
+    { id: 'p3', label: 'HEROES to GODS flow', start: 3.86, dur: 1.18, z: 10, css: '',
       html: '<div class="im-panel im-white">'
         + '<div class="im-tile" id="p3-t1" style="left:150px;top:300px">' + icon('person', 120) + '</div>'
         + '<div class="im-row" id="p3-l1" style="top:556px;left:-280px"><div class="im-tag">' + pix('HEROES', 4) + '</div></div>'
@@ -113,7 +115,7 @@
         tl.fromTo(Q('#p3-t2'), { opacity: 1 }, { opacity: 0.45, duration: 0.15 }, 1.0);
         return tl; } },
     // 4 · full frame: REGULAR PEOPLE, then ONE THING
-    { id: 'o4', start: 5.04, dur: 2.7, z: 12, css: '',
+    { id: 'o4', label: 'REGULAR PEOPLE / ONE THING tags', start: 5.04, dur: 2.7, z: 12, css: '',
       html: tag('o4-a', 'Regular people', 5).replace('class="im-row"', 'class="im-row" style="top:1150px"')
         + '<div class="im-row" id="o4-b" style="top:1132px"><div class="im-tag" style="gap:18px;padding:12px 22px 12px 14px"><span class="im-pill__ico" style="width:56px;height:56px">' + icon('target', 40) + '</span>' + pix('One thing', 5) + '</div></div>',
       fn: function (Q) { var tl = gsap.timeline();
@@ -122,7 +124,7 @@
         blurIn(tl, Q('#o4-b'), 2.26);
         return tl; } },
     // 5 · split: the things given up stack in, then all of them are struck out
-    { id: 'p5', start: 7.74, dur: 2.21, z: 10, css: '',
+    { id: 'p5', label: 'Stacked pills, struck out', start: 7.74, dur: 2.21, z: 10, css: '',
       html: '<div class="im-panel im-white">' + tag('p5-k', 'What it costs', 4).replace('class="im-row"', 'class="im-row" style="top:118px"')
         + pill('p5-1', 'friends', 'Friends').replace('class="im-pill"', 'class="im-pill" style="top:236px"')
         + pill('p5-2', 'moon', 'Sleep').replace('class="im-pill"', 'class="im-pill" style="top:360px"')
@@ -139,7 +141,7 @@
         tl.fromTo(Q('.im-panel'), { scale: 1 }, { scale: 1.035, duration: 2.21, ease: 'none' }, 0);
         return tl; } },
     // 6 · full frame: THE PRICE OF ... SUCCESS
-    { id: 'o6', start: 9.95, dur: 2.05, z: 12, css: '',
+    { id: 'o6', label: 'THE PRICE OF SUCCESS', start: 9.95, dur: 2.05, z: 12, css: '',
       html: tag('o6-a', 'The price of', 5).replace('class="im-row"', 'class="im-row" style="top:1046px"')
         + '<div class="im-cond" style="top:1132px"><span id="o6-b" style="font-size:250px;text-shadow:0 10px 40px rgba(0,0,0,.45)">SUCCESS</span></div>',
       fn: function (Q) { var tl = gsap.timeline();
@@ -147,7 +149,7 @@
         tl.fromTo(Q('#o6-b'), { autoAlpha: 0, filter: 'blur(18px)', y: 40 }, { autoAlpha: 1, filter: 'blur(0px)', y: 0, duration: 0.26, ease: 'power3.out' }, 1.69);
         return tl; } },
     // 7 · split: most people (grey) wouldn't pay it
-    { id: 'p7', start: 12.0, dur: 2.0, z: 10, css: '',
+    { id: 'p7', label: 'People grid', start: 12.0, dur: 2.0, z: 10, css: '',
       html: (function () {
         var h = '<div class="im-panel im-white">' + tag('p7-k', 'Most people', 4).replace('class="im-row"', 'class="im-row" style="top:118px"');
         for (var i = 0; i < 12; i++) h += '<div class="im-dot" id="p7-d' + i + '" style="left:' + (236 + (i % 4) * 160) + 'px;top:' + (232 + Math.floor(i / 4) * 160) + 'px">' + icon('person', 70) + '</div>';
@@ -160,7 +162,7 @@
         tl.fromTo(Q('.im-panel'), { scale: 1 }, { scale: 1.03, duration: 2.0, ease: 'none' }, 0);
         return tl; } },
     // captions: blue boxes, on the seam in split shots and on the chest in full shots
-    { id: 'cap', start: 0, dur: 14.0, z: 20, css: '', html: capHtml,
+    { id: 'cap', label: 'Captions', cap: true, start: 0, dur: 14.0, z: 20, css: '', html: capHtml,
       fn: function (Q) { var tl = gsap.timeline();
         CAPS.forEach(function (c, i) { if (c[1]) tl.fromTo(Q('#im-cb' + i), { scale: 0.9, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: 0.1, ease: 'power2.out' }, c[0]); });
         return tl; } }
@@ -173,10 +175,34 @@
   var FONT_CSS = '@font-face{font-family:"Bebas Neue";src:url(' + BASE + 'BebasNeue.woff2) format("woff2");font-weight:400;font-display:block}'
     + '@font-face{font-family:"VE Inter";src:url(' + BASE + 'Inter-400.woff2) format("woff2");font-weight:300 450;font-display:block}'
     + '@font-face{font-family:"VE Inter";src:url(' + BASE + 'Inter-700.woff2) format("woff2");font-weight:451 900;font-display:block}';
-  var PLAYER_CSS = "\n.ve-player{--ve-red:#e3121b;width:100%;max-width:420px;margin:0 auto;color:#fff}\n.ve-screen{position:relative;width:100%;aspect-ratio:9/16;border-radius:28px;overflow:hidden;background:#000;cursor:pointer;\n  box-shadow:0 0 0 1px rgba(255,255,255,.14),0 50px 120px -40px rgba(227,18,27,.55);isolation:isolate}\n.ve-stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;background:#000}\n.ve-wrap{position:absolute;inset:0;transform-origin:50% 32%}\n.ve-wrap video{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover}\n.ve-vig{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%);pointer-events:none}\n.ve-scan,#ve-cut-wrap{visibility:hidden}\n.ve-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.34) 0 3px,transparent 3px 9px)}\n.ve-host{position:absolute;inset:0;pointer-events:none}\n.ve-scene{position:absolute;inset:0}\n.ve-stage.is--raw .ve-fx{visibility:hidden!important}\n.ve-stage.is--raw #ve-aroll{filter:none!important}\n.ve-stage.is--raw .ve-wrap{transform:none!important}\n.ve-stage.is--raw .ve-vig{display:none}\n.ve-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;mix-blend-mode:overlay}\n.ve-big{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:0;cursor:pointer;\n  background:var(--ve-red);color:#fff;display:grid;place-items:center;box-shadow:0 0 40px rgba(227,18,27,.7)}\n.ve-big svg{margin-left:4px}\n[data-reel].is--loading .ve-big{opacity:.55}\n[data-reel].is--loading .ve-big__ring{border-color:#fff;border-right-color:transparent;animation:veSpin .8s linear infinite}\n@keyframes veSpin{to{transform:rotate(360deg)}}\n.ve-big__ring{position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:vePulse 1.8s ease-out infinite}\n@keyframes vePulse{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}\n.ve-badge{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:.45em;padding:.45em .8em;border-radius:999px;\n  background:rgba(0,0,0,.62);font-size:12px;letter-spacing:.02em;pointer-events:none}\n.ve-badge__dot{width:7px;height:7px;border-radius:50%;background:var(--ve-red);box-shadow:0 0 10px var(--ve-red)}\n.ve-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-top:1rem;font-size:14px}\n.ve-pp{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer}\n.ve-pp .ve-i-pause{display:none}[data-reel].is--playing .ve-pp .ve-i-pause{display:inline}[data-reel].is--playing .ve-pp .ve-i-play{display:none}\n.ve-time{flex:none;font-variant-numeric:tabular-nums;opacity:.8;min-width:5.6em}\n.ve-scrub{flex:1 1 120px;min-width:0;accent-color:var(--ve-red);height:4px}\n.ve-seg{flex:none;display:flex;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px}\n.ve-seg button{font:inherit;font-size:13px;border:0;background:transparent;color:#fff;opacity:.7;padding:.45em .9em;border-radius:999px;cursor:pointer}\n.ve-seg button.is--on{background:#fff;color:#000;opacity:1}\n";
+  var PLAYER_CSS = "\n.ve-host.is--off{display:none!important}\n.ve-host.is--cap [data-start]{transform:translateY(var(--ve-cap-y,0px)) scale(var(--ve-cap-s,1));transform-origin:50% 50%}\n.ve-stage.is--raw .ve-wrap{filter:none!important}\n.ve-tune{margin-top:1.4rem;color:#fff}\n.ve-tune__toggle{display:inline-flex;align-items:center;gap:.6em;font:inherit;font-size:15px;cursor:pointer;color:#fff;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:.75em 1.3em;transition:background .2s,border-color .2s}\n.ve-tune__toggle:hover,.ve-tune__toggle[aria-expanded=\"true\"]{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.55)}\n.ve-tune__body{margin-top:1rem;border:1px solid rgba(255,255,255,.16);border-radius:20px;padding:1.4rem;background:rgba(255,255,255,.03)}\n.ve-tune__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1.2rem 1.6rem}\n.ve-tune__grp{border:0;margin:0;padding:0;min-width:0;display:grid;gap:.85rem;align-content:start}\n.ve-tune__grp legend{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.55;margin-bottom:.6rem;padding:0}\n.ve-tune__row{display:grid;gap:.4rem;font-size:14px}\n.ve-tune__lab{display:flex;justify-content:space-between;gap:1em;opacity:.9}\n.ve-tune__lab output{font-variant-numeric:tabular-nums;opacity:.65}\n.ve-tune__row input[type=range]{width:100%;accent-color:var(--ve-red,#e3121b)}\n.ve-tune__check{display:flex;align-items:center;gap:.6em;font-size:14px;cursor:pointer}\n.ve-tune__check input{width:17px;height:17px;accent-color:var(--ve-red,#e3121b)}\n.ve-tune__sw{display:flex;gap:.45rem;margin-top:-.2rem}\n.ve-tune__sw button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0}\n.ve-tune__sw button:hover{border-color:#fff}\n.ve-tune__foot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.8rem;margin-top:1.4rem;padding-top:1.1rem;border-top:1px solid rgba(255,255,255,.12)}\n.ve-tune__note{font-size:13px;opacity:.55}\n.ve-tune__reset{font:inherit;font-size:14px;cursor:pointer;color:#fff;background:transparent;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:.6em 1.1em}\n.ve-tune__reset:hover{background:rgba(255,255,255,.1)}\n\n.ve-player{--ve-red:#e3121b;width:100%;max-width:420px;margin:0 auto;color:#fff}\n.ve-screen{position:relative;width:100%;aspect-ratio:9/16;border-radius:28px;overflow:hidden;background:#000;cursor:pointer;\n  box-shadow:0 0 0 1px rgba(255,255,255,.14),0 50px 120px -40px rgba(227,18,27,.55);isolation:isolate}\n.ve-stage{position:absolute;left:0;top:0;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;background:#000}\n.ve-wrap{position:absolute;inset:0;transform-origin:50% 32%}\n.ve-wrap video{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover}\n.ve-vig{position:absolute;inset:0;background:radial-gradient(120% 80% at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%);pointer-events:none}\n.ve-scan,#ve-cut-wrap{visibility:hidden}\n.ve-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.34) 0 3px,transparent 3px 9px)}\n.ve-host{position:absolute;inset:0;pointer-events:none}\n.ve-scene{position:absolute;inset:0}\n.ve-stage.is--raw .ve-fx{visibility:hidden!important}\n.ve-stage.is--raw #ve-aroll{filter:none!important}\n.ve-stage.is--raw .ve-wrap{transform:none!important}\n.ve-stage.is--raw .ve-vig{display:none}\n.ve-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;mix-blend-mode:overlay}\n.ve-big{position:absolute;left:50%;top:50%;width:92px;height:92px;margin:-46px 0 0 -46px;border-radius:50%;border:0;cursor:pointer;\n  background:var(--ve-red);color:#fff;display:grid;place-items:center;box-shadow:0 0 40px rgba(227,18,27,.7)}\n.ve-big svg{margin-left:4px}\n[data-reel].is--loading .ve-big{opacity:.55}\n[data-reel].is--loading .ve-big__ring{border-color:#fff;border-right-color:transparent;animation:veSpin .8s linear infinite}\n@keyframes veSpin{to{transform:rotate(360deg)}}\n.ve-big__ring{position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(255,255,255,.55);animation:vePulse 1.8s ease-out infinite}\n@keyframes vePulse{from{transform:scale(.9);opacity:1}to{transform:scale(1.35);opacity:0}}\n.ve-badge{position:absolute;left:14px;top:14px;display:flex;align-items:center;gap:.45em;padding:.45em .8em;border-radius:999px;\n  background:rgba(0,0,0,.62);font-size:12px;letter-spacing:.02em;pointer-events:none}\n.ve-badge__dot{width:7px;height:7px;border-radius:50%;background:var(--ve-red);box-shadow:0 0 10px var(--ve-red)}\n.ve-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;margin-top:1rem;font-size:14px}\n.ve-pp{flex:none;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer}\n.ve-pp .ve-i-pause{display:none}[data-reel].is--playing .ve-pp .ve-i-pause{display:inline}[data-reel].is--playing .ve-pp .ve-i-play{display:none}\n.ve-time{flex:none;font-variant-numeric:tabular-nums;opacity:.8;min-width:5.6em}\n.ve-scrub{flex:1 1 120px;min-width:0;accent-color:var(--ve-red);height:4px}\n.ve-seg{flex:none;display:flex;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px}\n.ve-seg button{font:inherit;font-size:13px;border:0;background:transparent;color:#fff;opacity:.7;padding:.45em .9em;border-radius:999px;cursor:pointer}\n.ve-seg button.is--on{background:#fff;color:#000;opacity:1}\n";
+
+  // ---- the settings a viewer can tweak (defaults = the edit as designed)
+  var DEFAULTS = { hue: 0, bright: 100, contrast: 100, sat: 100, warm: 0, caps: true, capS: 100, capY: 0, push: 100, shake: 100, offset: 0, voice: 100, fx: 100, off: {} };
+  var CONTROLS = [
+    ['Look', [
+      ['hue', 'Graphics colour', 0, 359, 1, '°', 'swatch'],
+      ['bright', 'Brightness', 60, 140, 1, '%'], ['contrast', 'Contrast', 60, 150, 1, '%'],
+      ['sat', 'Saturation', 0, 200, 1, '%'], ['warm', 'Warmth', 0, 100, 1, '%']]],
+    ['Captions', [
+      ['caps', 'Show captions', 0, 0, 0, '', 'check'],
+      ['capS', 'Caption size', 60, 160, 1, '%'], ['capY', 'Move captions', -500, 500, 5, 'px', 'signed']]],
+    ['Motion & timing', [
+      ['push', ID === 'red' ? 'Punch-in strength' : 'Push-in strength', 0, 250, 1, '%']]
+      .concat(ID === 'red' ? [['shake', 'Camera shake', 0, 250, 1, '%']] : [])
+      .concat([['offset', 'Graphics timing', -0.4, 0.4, 0.02, 's', 'signed']])],
+    ['Sound', [['voice', 'Voice volume', 0, 100, 1, '%'], ['fx', 'Sound effects', 0, 200, 1, '%']]]
+  ];
+  var REBUILD = { push: 1, shake: 1, off: 1 };
 
   function fmt(t) { t = Math.max(0, t); return '0:' + ('0' + Math.floor(t)).slice(-2); }
   var isSafari = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+  function loadS() {
+    var S = JSON.parse(JSON.stringify(DEFAULTS));
+    try { var j = JSON.parse(localStorage.getItem('ve-tune-' + ID) || 'null'); if (j) for (var k in j) if (k in DEFAULTS) S[k] = j[k]; } catch (e) {}
+    return S;
+  }
+  function saveS(S) { try { localStorage.setItem('ve-tune-' + ID, JSON.stringify(S)); } catch (e) {} }
 
   function build(root) {
     root.setAttribute('data-reel-init', '1');
@@ -187,6 +213,7 @@
       st.textContent = FONT_CSS + PLAYER_CSS + SCENES.map(function (s) { return s.css; }).join('\n');
       document.head.appendChild(st);
     }
+    var S = loadS();
     var slot = root.querySelector('[data-reel-player]') || root;
     slot.innerHTML =
       '<div class="ve-player">'
@@ -194,7 +221,7 @@
       + '<div id="ve-aroll-wrap" class="ve-wrap" style="z-index:1"><video id="ve-aroll" playsinline preload="auto"></video><div class="ve-vig"></div></div>'
       + '<div id="ve-scan" class="ve-scan ve-fx" style="z-index:2"></div>'
       + '<div id="ve-cut-wrap" class="ve-wrap ve-fx" style="z-index:6"><video id="ve-cut" muted playsinline preload="auto"></video></div>'
-      + SCENES.map(function (s) { return '<div class="ve-host ve-fx" id="ve-h-' + s.id + '" style="z-index:' + s.z + '">' + s.html + '</div>'; }).join('')
+      + SCENES.map(function (s) { return '<div class="ve-host ve-fx' + (s.cap ? ' is--cap' : '') + '" id="ve-h-' + s.id + '" style="z-index:' + s.z + '"></div>'; }).join('')
       + '</div>'
       + '<div class="ve-flash"></div>'
       + '<button type="button" class="ve-big" aria-label="Play the edit"><span class="ve-big__ring"></span><svg viewBox="0 0 24 24" width="34" height="34"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></button>'
@@ -212,6 +239,7 @@
     var big = slot.querySelector('.ve-big'), pp = slot.querySelector('.ve-pp'), timeEl = slot.querySelector('.ve-time');
     var scrub = slot.querySelector('.ve-scrub'), segBtns = slot.querySelectorAll('.ve-seg button'), flash = slot.querySelector('.ve-flash');
     var chaps = Array.prototype.slice.call(root.querySelectorAll('[data-ve-at]'));
+    var wraps = slot.querySelectorAll('.ve-wrap');
     var useCut = !isSafari && CUTS.length > 0;
     if (!useCut) cut.parentNode.style.display = 'none';
 
@@ -230,42 +258,68 @@
     fit();
     if (window.ResizeObserver) new ResizeObserver(fit).observe(screen); else window.addEventListener('resize', fit);
 
-    // ---- the master timeline: every scene is its own GSAP timeline, nested at its start time
-    var master = G.timeline({ paused: true });
-    function span(el, s, d) {
-      if (s > 0) master.set(el, { autoAlpha: 0 }, 0);
-      master.set(el, { autoAlpha: 1 }, s);
-      master.set(el, { autoAlpha: 0 }, s + d);
-    }
-    SCENES.forEach(function (s) {
-      var host = slot.querySelector('#ve-h-' + s.id);
-      var Q = function (sel) { return host.querySelector(sel); };
-      var tl = s.fn(Q);
-      host.querySelectorAll('[data-start]').forEach(function (el) {
-        var a = parseFloat(el.getAttribute('data-start')), d = parseFloat(el.getAttribute('data-duration'));
-        if (a > 0) tl.set(el, { autoAlpha: 0 }, 0);
-        tl.set(el, { autoAlpha: 1 }, a);
-        tl.set(el, { autoAlpha: 0 }, a + d);
+    // ---- the master timeline: every scene is its own GSAP timeline, nested at its start time.
+    // Rebuilt from fresh markup whenever a setting that shapes the motion changes.
+    var master = null;
+    function makeMaster() {
+      if (master) master.kill();
+      G.set([].slice.call(wraps).concat([aroll, cut, slot.querySelector('#ve-scan')]).filter(Boolean), { clearProps: 'transform,filter,opacity,visibility' });
+      master = G.timeline({ paused: true });
+      var span = function (el, s, d) {
+        if (s > 0) master.set(el, { autoAlpha: 0 }, 0);
+        master.set(el, { autoAlpha: 1 }, s);
+        master.set(el, { autoAlpha: 0 }, s + d);
+      };
+      SCENES.forEach(function (s) {
+        var host = slot.querySelector('#ve-h-' + s.id);
+        G.killTweensOf(host);
+        host.innerHTML = s.html;
+        host.classList.toggle('is--off', !!(S.off[s.id] || (s.cap && !S.caps)));
+        if (host.classList.contains('is--off')) return;
+        var Q = function (sel) { return host.querySelector(sel); };
+        var tl = s.fn(Q);
+        host.querySelectorAll('[data-start]').forEach(function (el) {
+          var a = parseFloat(el.getAttribute('data-start')), d = parseFloat(el.getAttribute('data-duration'));
+          if (a > 0) tl.set(el, { autoAlpha: 0 }, 0);
+          tl.set(el, { autoAlpha: 1 }, a);
+          tl.set(el, { autoAlpha: 0 }, a + d);
+        });
+        span(host, s.start, s.dur);
+        master.add(tl, s.start);
       });
-      span(host, s.start, s.dur);
-      master.add(tl, s.start);
-    });
-    // footage moves for this edit: grade, layout changes, punch-ins
-    (function (master, span, aroll, cut, slot, G) {
+      // footage moves for this edit: grade, layout changes, punch-ins
+      (function (master, span, aroll, cut, slot, G, S) {
 
     var vig = slot.querySelector('.ve-vig'); if (vig) vig.style.display = 'none';
     // natural, lightly warmed footage
     master.set(aroll, { filter: 'contrast(1.06) saturate(1.04) sepia(0.06) brightness(1.01)' }, 0);
     // full frame vs split screen (presenter drops into the bottom half), each shot with a slow linear push-in
     var shots = [[0, 1.36, 1], [1.36, 3.86, 0], [3.86, 5.04, 1], [5.04, 7.74, 0], [7.74, 9.95, 1], [9.95, 12.0, 0], [12.0, 14.0, 1]];
+    var PANEL = { 0: 'p1', 3.86: 'p3', 7.74: 'p5', 12: 'p7' }, P = S.push / 100;
     shots.forEach(function (s) {
-      var split = s[2], d = s[1] - s[0];
+      var split = s[2] && !S.off[PANEL[s[0]]], d = s[1] - s[0];
       master.set('#ve-aroll-wrap', { y: split ? 740 : 0, scale: 1 }, s[0]);
-      master.fromTo('#ve-aroll-wrap', { scale: 1 }, { scale: split ? 1.03 : 1.045, duration: d, ease: 'none', immediateRender: false }, s[0]);
+      master.fromTo('#ve-aroll-wrap', { scale: 1 }, { scale: 1 + (split ? 0.03 : 0.045) * P, duration: d, ease: 'none', immediateRender: false }, s[0]);
     });
 
-    })(master, span, aroll, cut, slot, G);
-    master.time(0.001); master.time(0);
+      })(master, span, aroll, cut, slot, G, S);
+      master.time(0.001); master.time(0);
+    }
+
+    // ---- the parts of the look that don't need a rebuild
+    function applyLook() {
+      var hue = S.hue ? 'hue-rotate(' + S.hue + 'deg)' : '';
+      slot.querySelectorAll('.ve-host').forEach(function (h) { h.style.filter = hue; });
+      var g = [];
+      if (S.bright !== 100) g.push('brightness(' + S.bright / 100 + ')');
+      if (S.contrast !== 100) g.push('contrast(' + S.contrast / 100 + ')');
+      if (S.sat !== 100) g.push('saturate(' + S.sat / 100 + ')');
+      if (S.warm) g.push('sepia(' + (S.warm / 200).toFixed(3) + ')');
+      wraps.forEach(function (w) { w.style.filter = g.join(' '); });
+      stage.style.setProperty('--ve-cap-s', S.capS / 100);
+      stage.style.setProperty('--ve-cap-y', S.capY + 'px');
+      aroll.volume = Math.max(0, Math.min(1, S.voice / 100));
+    }
 
     // ---- sound: Web Audio buffers fired as the playhead crosses each hit
     var ctx = null, bufs = {}, rawMode = false;
@@ -281,11 +335,11 @@
       });
     }
     function hit(s) {
-      var buf = bufs[s.src]; if (!ctx || !buf || buf === 'loading') return;
-      var src = ctx.createBufferSource(), g = ctx.createGain(), t0 = ctx.currentTime;
-      src.buffer = buf; g.gain.value = s.vol; src.connect(g); g.connect(ctx.destination);
+      var buf = bufs[s.src]; if (!ctx || !buf || buf === 'loading' || !S.fx) return;
+      var src = ctx.createBufferSource(), g = ctx.createGain(), t0 = ctx.currentTime, vol = s.vol * S.fx / 100;
+      src.buffer = buf; g.gain.value = vol; src.connect(g); g.connect(ctx.destination);
       var d = s.dur || buf.duration;
-      if (s.fade) { g.gain.setValueAtTime(s.vol, t0 + Math.max(0, d - s.fade)); g.gain.linearRampToValueAtTime(0.0001, t0 + d); }
+      if (s.fade) { g.gain.setValueAtTime(vol, t0 + Math.max(0, d - s.fade)); g.gain.linearRampToValueAtTime(0.0001, t0 + d); }
       src.start(t0, 0, d);
     }
 
@@ -293,7 +347,7 @@
     var T = 0, prevT = 0, playing = false, wall = 0;
     function vidDur() { return aroll.duration || 13.53; }
     function render() {
-      master.time(Math.min(T, DUR - 0.001));
+      master.time(Math.max(0, Math.min(T - S.offset, DUR - 0.001)));
       scrub.value = T; timeEl.textContent = fmt(T) + ' / ' + fmt(DUR);
       var on = -1; chaps.forEach(function (c, i) { if (T >= parseFloat(c.getAttribute('data-ve-at')) - 0.01) on = i; });
       chaps.forEach(function (c, i) { c.classList.toggle('is--on', i === on); });
@@ -321,7 +375,7 @@
     }
     function hideBig() { if (big.style.display !== 'none' && !big.__hiding) { big.__hiding = 1; G.to(big, { autoAlpha: 0, scale: 1.4, duration: 0.35, ease: 'power2.in', onComplete: function () { big.style.display = 'none'; big.__hiding = 0; } }); } }
     function pause() { setPlaying(false); aroll.pause(); cut.pause(); }
-    function seek(t, keep) {
+    function seek(t) {
       T = prevT = Math.max(0, Math.min(DUR, t));
       if (T < vidDur() - 0.02) aroll.currentTime = T;
       if (useCut) cut.currentTime = T;
@@ -336,12 +390,14 @@
         if (!aroll.paused && !aroll.ended && aroll.currentTime > 0) T = aroll.currentTime;
         else if (T >= vidDur() - 0.06 || aroll.ended) T += (nowMs - wall) / 1000;
         wall = nowMs;
-        if (!rawMode) SFX.forEach(function (s) { if (prevT < s.at && s.at <= T && T - s.at < 0.3) hit(s); });
+        if (!rawMode) SFX.forEach(function (s) { var at = s.at + S.offset; if (prevT < at && at <= T && T - at < 0.3) hit(s); });
         if (T >= DUR) { T = DUR; pause(); big.style.display = ''; G.killTweensOf(big); big.__hiding = 0; G.fromTo(big, { autoAlpha: 0, scale: 0.6 }, { autoAlpha: 1, scale: 1, duration: 0.5, ease: 'back.out(2)' }); }
         prevT = T; render(); syncCut();
       }
       requestAnimationFrame(loop);
     }
+
+    makeMaster(); applyLook();
     requestAnimationFrame(loop);
 
     big.addEventListener('click', play);
@@ -369,6 +425,57 @@
         syncCut();
       });
     });
+
+    // ---- the Customise panel
+    var tuneSlot = root.querySelector('[data-reel-tune]');
+    var tune = document.createElement('div'); tune.className = 've-tune'; tune.style.setProperty('--ve-red', ID === 'red' ? ACCENT : '#5b7cff');
+    function shown(v, c) { return c[6] === 'check' ? '' : ((c[6] === 'signed' && v > 0 ? '+' : '') + (c[4] < 1 ? (+v).toFixed(2) : v) + c[5]); }
+    var html = '<button type="button" class="ve-tune__toggle" aria-expanded="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span>Customise the edit</span></button>'
+      + '<div class="ve-tune__body" hidden><div class="ve-tune__grid">';
+    CONTROLS.forEach(function (grp) {
+      html += '<fieldset class="ve-tune__grp"><legend>' + grp[0] + '</legend>';
+      grp[1].forEach(function (c) {
+        var k = c[0];
+        if (c[6] === 'check') { html += '<label class="ve-tune__check"><input type="checkbox" data-k="' + k + '"' + (S[k] ? ' checked' : '') + '><span>' + c[1] + '</span></label>'; return; }
+        html += '<label class="ve-tune__row"><span class="ve-tune__lab">' + c[1] + '<output data-o="' + k + '">' + shown(S[k], c) + '</output></span>'
+          + '<input type="range" data-k="' + k + '" min="' + c[2] + '" max="' + c[3] + '" step="' + c[4] + '" value="' + S[k] + '"></label>';
+        if (c[6] === 'swatch') html += '<div class="ve-tune__sw">' + [0, 40, 120, 170, 220, 300].map(function (h) { return '<button type="button" data-hue="' + h + '" aria-label="Colour ' + h + '" style="background:' + ACCENT + ';filter:hue-rotate(' + h + 'deg)"></button>'; }).join('') + '</div>';
+      });
+      html += '</fieldset>';
+    });
+    html += '<fieldset class="ve-tune__grp is--shots"><legend>Shots</legend>'
+      + SCENES.filter(function (s) { return !s.cap; }).map(function (s) { return '<label class="ve-tune__check"><input type="checkbox" data-shot="' + s.id + '"' + (S.off[s.id] ? '' : ' checked') + '><span>' + (s.label || s.id) + '</span></label>'; }).join('')
+      + '</fieldset></div><div class="ve-tune__foot"><span class="ve-tune__note">Changes apply instantly and are remembered on this device.</span><button type="button" class="ve-tune__reset">Reset to the original edit</button></div></div>';
+    tune.innerHTML = html;
+    (tuneSlot || slot.querySelector('.ve-player')).appendChild(tune);
+    var body = tune.querySelector('.ve-tune__body'), tog = tune.querySelector('.ve-tune__toggle');
+    tog.addEventListener('click', function () {
+      var open = body.hidden; body.hidden = !open; tog.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) G.fromTo(body, { autoAlpha: 0, y: -10 }, { autoAlpha: 1, y: 0, duration: 0.35, ease: 'power3.out' });
+    });
+    var rebuildT = 0;
+    function changed(k) {
+      saveS(S);
+      if (REBUILD[k] || k === 'caps') { clearTimeout(rebuildT); rebuildT = setTimeout(function () { makeMaster(); applyLook(); render(); }, 60); }
+      else { applyLook(); render(); }
+    }
+    function ctrlOf(k) { var r = null; CONTROLS.forEach(function (g) { g[1].forEach(function (c) { if (c[0] === k) r = c; }); }); return r; }
+    tune.addEventListener('input', function (e) {
+      var el = e.target, k = el.getAttribute('data-k'), sh = el.getAttribute('data-shot');
+      if (k) { S[k] = el.type === 'checkbox' ? el.checked : parseFloat(el.value); var o = tune.querySelector('[data-o="' + k + '"]'); if (o) o.textContent = shown(S[k], ctrlOf(k)); changed(k); }
+      else if (sh) { if (el.checked) delete S.off[sh]; else S.off[sh] = 1; changed('off'); }
+    });
+    tune.addEventListener('click', function (e) {
+      var sw = e.target.closest('[data-hue]');
+      if (sw) { S.hue = +sw.getAttribute('data-hue'); var r = tune.querySelector('[data-k="hue"]'); r.value = S.hue; tune.querySelector('[data-o="hue"]').textContent = S.hue + '°'; changed('hue'); }
+      if (e.target.closest('.ve-tune__reset')) {
+        S = JSON.parse(JSON.stringify(DEFAULTS)); saveS(S);
+        tune.querySelectorAll('[data-k]').forEach(function (el) { var k = el.getAttribute('data-k'); if (el.type === 'checkbox') el.checked = !!S[k]; else el.value = S[k]; var o = tune.querySelector('[data-o="' + k + '"]'); if (o) o.textContent = shown(S[k], ctrlOf(k)); });
+        tune.querySelectorAll('[data-shot]').forEach(function (el) { el.checked = true; });
+        makeMaster(); applyLook(); render();
+      }
+    });
+
     // pause when the player scrolls out of view
     if (window.IntersectionObserver) new IntersectionObserver(function (es) { es.forEach(function (e) { if (!e.isIntersecting && playing) pause(); }); }, { threshold: 0.15 }).observe(screen);
     document.fonts && document.fonts.load('700 46px "VE Inter"').then(function () { render(); });
