@@ -7,7 +7,7 @@
   var ID = 'kal';
   var BADGE = 'Edited live with GSAP';
   var DUR = 14.0;
-  var ACCENT = { red: '#e3121b', ism: '#1d3cc0', doc: '#ff5a36', min: '#f5b82e', kal: '#e3141b' }[ID] || '#e3121b';
+  var ACCENT = { red: '#e3121b', ism: '#1d3cc0', doc: '#ff5a36', min: '#f5b82e', kal: '#e3141b', gls: '#8b6cf0' }[ID] || '#e3121b';
   var VEBG;
   function VEC(el) { var c = el.getContext('2d'); c.scale(el.width / 1080, el.height / 1920); return c; }
     // ===== Framework edit: a black dot-grid stage with the speaker in a rounded panel at the bottom (his head pops out of it),
@@ -235,7 +235,7 @@
       ['caps', 'Show captions', 0, 0, 0, '', 'check'],
       ['capS', 'Caption size', 60, 160, 1, '%'], ['capY', 'Move captions', -500, 500, 5, 'px', 'signed']]],
     ['Motion & timing', [
-      ['push', (ID === 'ism' || ID === 'min' || ID === 'kal') ? 'Push-in strength' : 'Punch-in strength', 0, 250, 1, '%']]
+      ['push', (ID === 'ism' || ID === 'min' || ID === 'kal' || ID === 'gls') ? 'Push-in strength' : 'Punch-in strength', 0, 250, 1, '%']]
       .concat(ID === 'red' ? [['shake', 'Camera shake', 0, 250, 1, '%']] : [])
       .concat([['offset', 'Graphics timing', -0.4, 0.4, 0.02, 's', 'signed']])],
     ['Sound', [['voice', 'Voice volume', 0, 100, 1, '%'], ['fx', 'Sound effects', 0, 200, 1, '%']]]
