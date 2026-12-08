@@ -26,7 +26,7 @@ Website for **Anvora**, a full-service marketing company.
 | Marketing Glossary (121 business & marketing terms and short forms with formulas and examples; search, topic filter, A–Z; public) | `/marketing-glossary/` |
 | Animation: Backgrounds (flowing ribbons, chromatic background; public) | `/animation/` |
 | Animation: Text (kinetic text, text carousel, roadmap; public) | `/animation-2/` |
-| Animation: Transitions (gradient and pixel transitions; public) | `/animation-3/` |
+| Animation: Transitions (gradient and pixel transitions, and a momentum push: the first scene speeds away, a hard cut lands mid-move and the second scene glides in and settles, with exact distance, time and curve for each side, speed matching at the cut, motion blur, gap fill, a motion graph and frame stepping; public) | `/animation-3/` |
 | Animation: Showcases (photo carousel, phone showcase; public) | `/animation-4/` |
 | Animation: Reel overlays (badge stack, emphasis captions, number counter; public) | `/animation-5/` |
 | Animation: Reel 3D & cards (hologram projector, floating photo cards, profile showcase; public) | `/animation-6/` |
