@@ -49,7 +49,7 @@
   }
 
   // ---------------------------------------------------------------- sample artwork (used until you upload your own)
-  var SAMPLE_HUES = [['#FF9AC1', '#FFD6E7', '#7B5CFF'], ['#7FE7FF', '#E1FBFF', '#2F6FE0'], ['#FFD36B', '#FFF3CF', '#EE6A2C'], ['#B8FF3B', '#F0FFD6', '#2F9A5F'], ['#C9B8FF', '#F1ECFF', '#6840FF'], ['#FFB199', '#FFE6DE', '#E8467E']];
+  var SAMPLE_HUES = [['#FF9AC1', '#FFD6E7', '#7B5CFF'], ['#7FE7FF', '#E1FBFF', '#2F6FE0'], ['#FFD36B', '#FFF3CF', '#EE6A2C'], ['#B8FF3B', '#F0FFD6', '#2F9A5F'], ['#C9B8FF', '#F1ECFF', '#A0522D'], ['#FFB199', '#FFE6DE', '#E8467E']];
   var sampleCache = [];
   function samplePhoto(i) {
     if (sampleCache[i]) return sampleCache[i];

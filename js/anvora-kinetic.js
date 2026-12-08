@@ -10,10 +10,10 @@
   var SIZES = [['big', 'Big'], ['medium', 'Medium'], ['small', 'Small']];
   var PALETTES = {
     sunset: [['#E0245E', '#FF7A45'], ['#FF2FB3', '#B84BFF'], ['#6A2CFF', '#3D7BFF'], ['#D81B60', '#8E24AA']],
-    anvora: [['#6840FF', '#9C83FF'], ['#6840FF', '#3FB950'], ['#F84131', '#6840FF']],
-    mono: [['#151313', '#7A7676']]
+    anvora: [['#A0522D', '#9C83FF'], ['#A0522D', '#3FB950'], ['#C8553D', '#A0522D']],
+    mono: [['#1A120E', '#7A7676']]
   };
-  var BGS = { soft: { ink: '#1D1D1F' }, white: { ink: '#1D1D1F' }, dark: { ink: '#F4F4F4' }, clear: { ink: '#1D1D1F' }, clearLight: { ink: '#FFFFFF' } };
+  var BGS = { soft: { ink: '#1D1D1F' }, white: { ink: '#1D1D1F' }, dark: { ink: '#F5EDE3' }, clear: { ink: '#1D1D1F' }, clearLight: { ink: '#FFFFFF' } };
   var FORMATS = { '16x9': [1920, 1080], '9x16': [1080, 1920], '1x1': [1080, 1080] };
   var EXAMPLE = [
     ['Text', 'blurzoom', 'big'], ['Text *Animation*', 'lettersBlur', 'medium'], ['Animate your *text*', 'wordsRise', 'medium'],
@@ -176,8 +176,8 @@
     if (!cache.bg || cache.key !== key) {
       var c = document.createElement('canvas'); c.width = Math.round(W * 1.1); c.height = Math.round(H * 1.1); var x = c.getContext('2d'), cw = c.width, ch = c.height;
       if (bg === 'dark') {
-        x.fillStyle = '#151313'; x.fillRect(0, 0, cw, ch);
-        [[0.1, 0.1, '#6840FF', 0.22], [0.9, 0.9, '#6840FF', 0.18], [0.92, 0.08, '#A1FF62', 0.06]].forEach(function (b) { var r = x.createRadialGradient(cw * b[0], ch * b[1], 0, cw * b[0], ch * b[1], Math.max(cw, ch) * 0.55); r.addColorStop(0, hexA(b[2], b[3])); r.addColorStop(1, hexA(b[2], 0)); x.fillStyle = r; x.fillRect(0, 0, cw, ch); });
+        x.fillStyle = '#1A120E'; x.fillRect(0, 0, cw, ch);
+        [[0.1, 0.1, '#A0522D', 0.22], [0.9, 0.9, '#A0522D', 0.18], [0.92, 0.08, '#E0A458', 0.06]].forEach(function (b) { var r = x.createRadialGradient(cw * b[0], ch * b[1], 0, cw * b[0], ch * b[1], Math.max(cw, ch) * 0.55); r.addColorStop(0, hexA(b[2], b[3])); r.addColorStop(1, hexA(b[2], 0)); x.fillStyle = r; x.fillRect(0, 0, cw, ch); });
       } else if (bg === 'white') { x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, cw, ch); }
       else {
         x.fillStyle = '#ECECEE'; x.fillRect(0, 0, cw, ch);

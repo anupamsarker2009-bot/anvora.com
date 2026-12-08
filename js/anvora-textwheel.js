@@ -6,7 +6,7 @@
   var FORMATS = { '16x9': [1920, 1080], '9x16': [1080, 1920], '1x1': [1080, 1080], '4x5': [1080, 1350] };
   var DEFAULT_WORDS = ['Introducing', 'Write anything', 'Very easy', 'Elegant', 'Modern', 'Smooth', 'Design', 'Fresh', 'Bold',
     'Download', 'Believe', 'Yes it’s', 'Only for you', 'Build for', 'Text Carousel'];
-  var BGS = { grid: '#EFEFEF', white: '#FFFFFF', grey: '#EFEFEF', dark: '#141313', purple: '#6840FF', transparent: null };
+  var BGS = { grid: '#EFEFEF', white: '#FFFFFF', grey: '#EFEFEF', dark: '#1A120E', purple: '#A0522D', transparent: null };
   var FALLBACK = "'Haffer VF', 'Helvetica Neue', Arial, sans-serif";
 
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }

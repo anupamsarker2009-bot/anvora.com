@@ -7,7 +7,7 @@
 
   var STYLES = {
     dreamy: ['#3A0CA3', '#8E2DE2', '#E86BD0', '#FFC2A8', '#FFF6EE'],
-    brand: ['#151313', '#6840FF', '#9C83FF', '#A1FF62', '#F4F4F4'],
+    brand: ['#1A120E', '#A0522D', '#9C83FF', '#E0A458', '#F5EDE3'],
     sunset: ['#2B0F5E', '#C2186B', '#FF7A59', '#FFD08A', '#FFF6E5']
   };
   var FORMATS = { '16x9': [1920, 1080], '9x16': [1080, 1920], '1x1': [1080, 1080] };
@@ -84,17 +84,17 @@
   function sample(kind) {
     var c = document.createElement('canvas'); c.width = 1600; c.height = 1000; var x = c.getContext('2d');
     if (kind === 'a') {
-      var g = x.createLinearGradient(0, 0, 0, 1000); g.addColorStop(0, '#2A2626'); g.addColorStop(1, '#151313'); x.fillStyle = g; x.fillRect(0, 0, 1600, 1000);
+      var g = x.createLinearGradient(0, 0, 0, 1000); g.addColorStop(0, '#2A2626'); g.addColorStop(1, '#1A120E'); x.fillStyle = g; x.fillRect(0, 0, 1600, 1000);
       var r = x.createRadialGradient(1150, 380, 20, 1150, 380, 520); r.addColorStop(0, 'rgba(255,214,170,.9)'); r.addColorStop(1, 'rgba(255,214,170,0)'); x.fillStyle = r; x.fillRect(0, 0, 1600, 1000);
-      x.fillStyle = '#6840FF'; x.beginPath(); x.arc(560, 560, 230, 0, 7); x.fill();
-      x.fillStyle = '#F4F4F4'; x.fillRect(180, 820, 1240, 26); x.fillRect(180, 870, 820, 26);
-      x.fillStyle = '#F4F4F4'; x.font = '600 120px Arial, sans-serif'; x.fillText('Photo 1', 180, 220);
+      x.fillStyle = '#A0522D'; x.beginPath(); x.arc(560, 560, 230, 0, 7); x.fill();
+      x.fillStyle = '#F5EDE3'; x.fillRect(180, 820, 1240, 26); x.fillRect(180, 870, 820, 26);
+      x.fillStyle = '#F5EDE3'; x.font = '600 120px Arial, sans-serif'; x.fillText('Photo 1', 180, 220);
     } else {
       var s = x.createLinearGradient(0, 0, 0, 1000); s.addColorStop(0, '#6E9BFF'); s.addColorStop(0.55, '#F7C6E8'); s.addColorStop(1, '#FFE3C2'); x.fillStyle = s; x.fillRect(0, 0, 1600, 1000);
       x.fillStyle = 'rgba(255,255,255,.85)'; [[300, 260, 120], [420, 240, 150], [560, 270, 110], [1180, 200, 130], [1320, 230, 100]].forEach(function (b) { x.beginPath(); x.arc(b[0], b[1], b[2], 0, 7); x.fill(); });
       x.fillStyle = '#4E8F3A'; x.beginPath(); x.moveTo(0, 1000); x.quadraticCurveTo(800, 430, 1600, 1000); x.fill();
       x.fillStyle = '#2E5E22'; x.beginPath(); x.moveTo(0, 1000); x.quadraticCurveTo(800, 640, 1600, 1000); x.fill();
-      x.fillStyle = '#151313'; x.font = '600 120px Arial, sans-serif'; x.fillText('Photo 2', 980, 820);
+      x.fillStyle = '#1A120E'; x.font = '600 120px Arial, sans-serif'; x.fillText('Photo 2', 980, 820);
     }
     return c;
   }

@@ -5,7 +5,7 @@
   if (window.anvRM) return;
   var FORMATS = { '9x16': [1080, 1920], '16x9': [1920, 1080], '1x1': [1080, 1080], '4x5': [1080, 1350] };
   var DEFAULT_STEPS = ['what to learn', 'what to practice', 'when you’re ready'];
-  var THEMES = { green: '#2F9A5F', purple: '#6840FF', blue: '#2F6FE0', orange: '#EE6A2C', pink: '#E8467E', mono: '#3A3A3A' };
+  var THEMES = { green: '#2F9A5F', purple: '#A0522D', blue: '#2F6FE0', orange: '#EE6A2C', pink: '#E8467E', mono: '#3A3A3A' };
   var FALLBACK = "'Haffer VF', 'Helvetica Neue', Arial, sans-serif";
 
   function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }

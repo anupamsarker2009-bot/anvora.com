@@ -267,7 +267,7 @@
       var prevI = null;
       for (var j = 0; j <= 400; j++) {
         var tt2 = j / 400 * T, s = sceneAt(st, tt2), X = j / 400 * W, Y = H / 2 - s.o / mx * (H / 2 - pad);
-        if (s.i !== prevI) { if (prevI !== null) gx.stroke(); gx.beginPath(); gx.strokeStyle = s.i ? '#6840ff' : '#c6f432'; gx.moveTo(X, Y); prevI = s.i; } else gx.lineTo(X, Y);
+        if (s.i !== prevI) { if (prevI !== null) gx.stroke(); gx.beginPath(); gx.strokeStyle = s.i ? '#A0522D' : '#E0A458'; gx.moveTo(X, Y); prevI = s.i; } else gx.lineTo(X, Y);
       }
       gx.stroke();
       var px = tt / T * W; gx.fillStyle = 'rgba(128,128,128,.9)'; gx.fillRect(px - 1, 0, 2, H);

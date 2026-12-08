@@ -231,27 +231,27 @@ body[data-dash-collapsed="true"] main {
 
 :root {
   /* Colors (not changing with Dark/Light Theme) */
-  --color-ignore-neutral-100: #ffffff;
-  --color-ignore-neutral-200: #F4F4F4;
-  --color-ignore-neutral-300: #EAEAEA;
-  --color-ignore-neutral-400: #E1E1E1;
-  --color-ignore-neutral-450: #D8D8D8;
-  --color-ignore-neutral-475: #B8B8B8;
-  --color-ignore-neutral-500: #817F7F;
-  --color-ignore-neutral-525: #4F4C4C;
-  --color-ignore-neutral-550: #393636;
-  --color-ignore-neutral-600: #312E2E;
-  --color-ignore-neutral-700: #2A2727;
-  --color-ignore-neutral-800: #201D1D;
-  --color-ignore-neutral-900: #151313;
-  --color-ignore-neutral-950: #000000;
+  --color-ignore-neutral-100: #FFFAF3;
+  --color-ignore-neutral-200: #F5EDE3;
+  --color-ignore-neutral-300: #EBDFD0;
+  --color-ignore-neutral-400: #E0D1BE;
+  --color-ignore-neutral-450: #D5C3AD;
+  --color-ignore-neutral-475: #B49C84;
+  --color-ignore-neutral-500: #87705E;
+  --color-ignore-neutral-525: #5A4537;
+  --color-ignore-neutral-550: #45342A;
+  --color-ignore-neutral-600: #3A2B22;
+  --color-ignore-neutral-700: #31241C;
+  --color-ignore-neutral-800: #261B15;
+  --color-ignore-neutral-900: #1A120E;
+  --color-ignore-neutral-950: #0F0A07;
   --color-ignore-white: var(--color-ignore-neutral-100);
   --color-ignore-light: var(--color-ignore-neutral-200);
   --color-ignore-dark: var(--color-ignore-neutral-800);
   --color-ignore-black: var(--color-ignore-neutral-950);
   
-  --color-ignore-rgb-dark: 32, 29, 29;
-  --color-ignore-rgb-light: 249, 249, 249;
+  --color-ignore-rgb-dark: 38, 27, 21;
+  --color-ignore-rgb-light: 250, 244, 236;
   --color-ignore-rgb-black: 0, 0, 0;
   --color-ignore-rgb-white: 255, 255, 255;
   
@@ -282,8 +282,8 @@ body[data-dash-collapsed="true"] main {
   --color-rgb-light: var(--color-ignore-rgb-light);
   --color-rgb-black: var(--color-ignore-rgb-black);
   --color-rgb-white: var(--color-ignore-rgb-white);
-  --color-rgb-gray: 129, 127, 127;
-  --color-rgb-tint: 40, 40, 40;
+  --color-rgb-gray: 135, 112, 94;
+  --color-rgb-tint: 49, 36, 28;
 }
 
 
@@ -314,6 +314,6 @@ body[data-dash-collapsed="true"] main {
   --color-rgb-light: var(--color-ignore-rgb-dark);
   --color-rgb-black: var(--color-ignore-rgb-white);
   --color-rgb-white: var(--color-ignore-rgb-black);
-  --color-rgb-tint: 222, 210, 210;
+  --color-rgb-tint: 226, 206, 186;
 }
 

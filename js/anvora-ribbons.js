@@ -4,8 +4,8 @@
   if (window.anvRibbons) { window.anvRibbons.init(); return; }
   var PALETTES = {
     original: ['#7A00F5', '#E10FB0', '#F78AD6', '#FCD7F0', '#FFFFFF', '#B347FF', '#F2A6E3'],
-    brand: ['#6840FF', '#A1FF62', '#F4F4F4', '#151313', '#F84131', '#9C83FF', '#FFFFFF'],
-    night: ['#6840FF', '#151313', '#2A2626', '#9C83FF', '#3B1FB0', '#A1FF62', '#201D1D'],
+    brand: ['#A0522D', '#E0A458', '#F5EDE3', '#1A120E', '#C8553D', '#9C83FF', '#FFFFFF'],
+    night: ['#A0522D', '#1A120E', '#2A2626', '#9C83FF', '#3B1FB0', '#E0A458', '#261B15'],
     ocean: ['#0B3BFF', '#00C2FF', '#BDF4FF', '#FFFFFF', '#5B2BFF', '#7FE3FF', '#1C1C6B']
   };
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

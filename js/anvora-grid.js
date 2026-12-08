@@ -5,7 +5,7 @@
   if (window.anvGrid) { window.anvGrid.init(); return; }
 
   var FORMATS = { '1x1': [1080, 1080], '16x9': [1920, 1080], '9x16': [1080, 1920] };
-  var BGS = { grey: '#D6D6D6', white: '#FFFFFF', dark: '#151313', purple: '#6840FF', green: '#A1FF62' };
+  var BGS = { grey: '#D6D6D6', white: '#FFFFFF', dark: '#1A120E', purple: '#A0522D', green: '#E0A458' };
   var TAU = Math.PI * 2;
 
   // ---------- shapes (closed polylines, roughly in -1..1)
@@ -48,12 +48,12 @@
 
   // ---------- sample photos (so the preview works before uploading)
   function samples() {
-    var sets = [['#6840FF', '#2A1A6B'], ['#A1FF62', '#2E8B57'], ['#F84131', '#FF9A5A'], ['#151313', '#6840FF'], ['#FF5FCB', '#7B2FF7'],
-                ['#F5E663', '#55C27A'], ['#3D7BFF', '#7FE3FF'], ['#F4F4F4', '#C9C3FF'], ['#201D1D', '#F84131']];
+    var sets = [['#A0522D', '#2A1A6B'], ['#E0A458', '#2E8B57'], ['#C8553D', '#FF9A5A'], ['#1A120E', '#A0522D'], ['#FF5FCB', '#7B2FF7'],
+                ['#F5E663', '#55C27A'], ['#3D7BFF', '#7FE3FF'], ['#F5EDE3', '#C9C3FF'], ['#261B15', '#C8553D']];
     return sets.map(function (s, i) {
       var c = document.createElement('canvas'); c.width = c.height = 600; var x = c.getContext('2d');
       var g = x.createLinearGradient(0, 0, 600, 600); g.addColorStop(0, s[0]); g.addColorStop(1, s[1]); x.fillStyle = g; x.fillRect(0, 0, 600, 600);
-      x.globalAlpha = 0.9; x.fillStyle = i % 3 === 0 ? '#F4F4F4' : i % 3 === 1 ? '#151313' : '#FFFFFF';
+      x.globalAlpha = 0.9; x.fillStyle = i % 3 === 0 ? '#F5EDE3' : i % 3 === 1 ? '#1A120E' : '#FFFFFF';
       x.beginPath(); x.arc(300, 250, 105, 0, TAU); x.fill();
       x.beginPath(); x.ellipse(300, 560, 200, 170, 0, 0, TAU); x.fill();
       x.globalAlpha = 0.35; x.fillStyle = s[0]; x.beginPath(); x.arc(300 + (rand(i) - 0.5) * 300, 120 + rand(i + 3) * 120, 60 + rand(i + 7) * 60, 0, TAU); x.fill();
@@ -299,9 +299,9 @@
     function padSize() { var r = pad.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2); pad.width = Math.round(r.width * d); pad.height = Math.round(r.height * d); redrawPad(); }
     function redrawPad() {
       var W = pad.width, H = pad.height; pctx.clearRect(0, 0, W, H);
-      pctx.fillStyle = 'rgba(104,64,255,.12)'; for (var gx = 1; gx < 10; gx++) for (var gy = 1; gy < 10; gy++) { pctx.beginPath(); pctx.arc(W * gx / 10, H * gy / 10, Math.max(1.5, W / 220), 0, TAU); pctx.fill(); }
+      pctx.fillStyle = 'rgba(160,82,45,.12)'; for (var gx = 1; gx < 10; gx++) for (var gy = 1; gy < 10; gy++) { pctx.beginPath(); pctx.arc(W * gx / 10, H * gy / 10, Math.max(1.5, W / 220), 0, TAU); pctx.fill(); }
       if (pts.length > 1) {
-        pctx.strokeStyle = '#6840FF'; pctx.lineWidth = Math.max(3, W / 90); pctx.lineJoin = pctx.lineCap = 'round';
+        pctx.strokeStyle = '#A0522D'; pctx.lineWidth = Math.max(3, W / 90); pctx.lineJoin = pctx.lineCap = 'round';
         pctx.beginPath(); pts.forEach(function (q, i) { var x = q[0] * W, y = q[1] * H; if (i) pctx.lineTo(x, y); else pctx.moveTo(x, y); }); if (!drawing && st.joinEnds) pctx.closePath(); pctx.stroke();
       }
     }
