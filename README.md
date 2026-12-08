@@ -43,6 +43,7 @@ Website for **Anvora**, a full-service marketing company.
 | Live tutorial edit, glass & clay style, 16:9 (a raw 8-minute Hindi tutorial on practising video editing, streamed as a 720p proxy and edited live with GSAP: every graphic baked into the source covered by a new one, clay stage cards, a triangle and plates of clay tiles, zoom-outs into white-framed cards with words, keys, waveform bars and a 3D cursor, glass rows and chat cards, neon frames, punch-ins on long takes, hand-corrected English subtitles that turn dark over the canvas, sound effects, an end screen, Edited/Raw toggle, chapters, Customise panel; public) | `/video-edit-7/` |
 | Live talking-head reel edit, glass & clay style, 9:16 (a raw one-take 61-second vertical video with the long pauses trimmed into jump cuts, edited live with GSAP: a punch-in on every cut, big titles above the head, zoom-outs into white-framed cards with words, keys and a 3D cursor, a ring, puzzle pieces and a plate of clay tiles, frosted glass chat cards and strip, a neon frame with light streaks, short captions that turn dark over the canvas, sound effects, an end card, Edited/Raw toggle, chapters, Customise panel; public) | `/video-edit-8/` |
 | Live talking-head reel edit, case-file style, 9:16 (the same trimmed take as /video-edit-8 in a second style, edited live with GSAP: two-font captions that build word by word with lavender serif key words, a paper dossier on a wood desk with typed text, ID photos and a stamp, a blueprint board with a live polaroid, a photo collage with big words, a retro app window and a stacked headline over pixel clouds, a black-and-white punch-in with caption boxes, a pixel-mosaic cut into a typed question sheet, b-roll style punch-ins with stacked words, a retro desktop and venetian blinds, slice-glitch cuts, film grain, sound effects, Edited/Raw toggle, chapters, Customise panel; public) | `/video-edit-9/` |
+| Live Meeting (one host with the host password streams camera, microphone or screen to up to 30 viewers, browser to browser; viewers join with a code or invite link, no account; chat, viewer list, mute, camera off, chat on/off, remove viewer, end meeting; public) | `/meet/` |
 | Greek Mythology (the full story, 14 parts, 95 chapters) | `/greek-mythology/` |
 | Ownership (public: who owns Anvora) | `/ownership/` |
 | Legal | `/legal/privacy-policy/`, `/legal/terms-and-conditions/`, `/legal/cookie-policy/`, `/legal/licensing-agreement/` |
@@ -70,6 +71,14 @@ Then open http://localhost:8765
 - `index.html` and the page folders: the website
 - `css/`, `js/`, `fonts/`, `images/`: styles, scripts, fonts and images
 - `js/anvora-lock.js`: unlocks the private pages in the browser
+
+## Live meetings
+
+`/meet/` lets one host broadcast to many viewers using WebRTC, browser to browser. The site has no server of its own: the free public PeerJS service (loaded from jsDelivr) only introduces the browsers to each other, and relays the encrypted video when a direct connection is not possible. Nothing is recorded.
+
+- Only the host can start a meeting. The host password is the same as the private pages' password. It unlocks the host's signing key (stored in the page only encrypted, AES-256-GCM with PBKDF2-SHA256). Each viewer's browser checks the host's signature against the public key in the page before it shows anything, so a meeting started without the password will not open on this page.
+- The video goes from the host to each viewer separately, so the host's upload speed sets the limit (about 1 Mbps per viewer; capped at 30 viewers).
+- The host must keep the page open. If the host reloads, viewers reconnect on their own.
 
 ## Private pages
 
