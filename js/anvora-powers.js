@@ -6,24 +6,27 @@
   'use strict';
   var MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.4.0';
   var MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-  var THEMES = { emerald: ['#39FF88', '#D9FFE8'], inferno: ['#FF6A1A', '#FFE0A3'], arc: ['#3DB8FF', '#DDF4FF'], void: ['#A35BFF', '#EDE0FF'], gold: ['#FFC83D', '#FFF4CF'], crimson: ['#FF2D55', '#FFD0DA'], ice: ['#8FE3FF', '#F2FCFF'], tech: ['#5CF2FF', '#FFFFFF'] };
+  var THEMES = { emerald: ['#39FF88', '#D9FFE8'], inferno: ['#FF6A1A', '#FFE0A3'], arc: ['#3DB8FF', '#DDF4FF'], void: ['#A35BFF', '#EDE0FF'], gold: ['#FFC83D', '#FFF4CF'], crimson: ['#FF2D55', '#FFD0DA'], ice: ['#8FE3FF', '#F2FCFF'], tech: ['#5CF2FF', '#FFFFFF'], abyss: ['#7A5CFF', '#ECE6FF'], ember: ['#FF9A1F', '#FFE9B8'], mint: ['#5DFFD0', '#EDFFF8'] };
   // power styles: original takes on the classic hero types (no real characters, names or costumes)
   var STYLES = {
-    sorcerer: { theme: 'emerald', g_palm: 'orb', g_fist: 'charge', g_point: 'beam', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'flame', twoHand: 'arc', beamLen: 60, branches: 3, trail: 70 },
-    thunder: { theme: 'arc', g_palm: 'storm', g_fist: 'charge', g_point: 'beam', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'storm', twoHand: 'arc', beamLen: 85, branches: 5, trail: 75 },
-    tech: { theme: 'tech', g_palm: 'ray', g_fist: 'charge', g_point: 'ray', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'orb', twoHand: 'arc', beamLen: 60, branches: 2, trail: 55 },
-    fire: { theme: 'inferno', g_palm: 'orb', g_fist: 'charge', g_point: 'flame', g_peace: 'flame', g_pinch: 'sparks', g_rock: 'flame', twoHand: 'arc', beamLen: 60, branches: 3, trail: 80 },
-    frost: { theme: 'ice', g_palm: 'frost', g_fist: 'charge', g_point: 'ray', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'frost', twoHand: 'arc', beamLen: 60, branches: 2, trail: 65 },
-    speed: { theme: 'gold', g_palm: 'trail', g_fist: 'charge', g_point: 'trail', g_peace: 'trail', g_pinch: 'sparks', g_rock: 'beam', twoHand: 'arc', beamLen: 55, branches: 3, trail: 85 },
-    cosmic: { theme: 'void', g_palm: 'orb', g_fist: 'charge', g_point: 'ray', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'storm', twoHand: 'arc', beamLen: 60, branches: 3, trail: 80 },
-    chaos: { theme: 'crimson', g_palm: 'orb', g_fist: 'charge', g_point: 'beam', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'flame', twoHand: 'arc', beamLen: 65, branches: 4, trail: 75 }
+    sorcerer: { g_three: 'portal', g_thumb: 'forcefield', theme: 'emerald', g_palm: 'orb', g_fist: 'charge', g_point: 'beam', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'flame', twoHand: 'arc', beamLen: 60, branches: 3, trail: 70 },
+    thunder: { g_three: 'fingerarcs', g_thumb: 'meteor', theme: 'arc', g_palm: 'storm', g_fist: 'charge', g_point: 'beam', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'storm', twoHand: 'arc', beamLen: 85, branches: 5, trail: 75 },
+    tech: { g_three: 'forcefield', g_thumb: 'meteor', theme: 'tech', g_palm: 'ray', g_fist: 'charge', g_point: 'ray', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'orb', twoHand: 'arc', beamLen: 60, branches: 2, trail: 55 },
+    fire: { g_three: 'meteor', g_thumb: 'vortex', theme: 'inferno', g_palm: 'orb', g_fist: 'charge', g_point: 'flame', g_peace: 'flame', g_pinch: 'sparks', g_rock: 'flame', twoHand: 'arc', beamLen: 60, branches: 3, trail: 80 },
+    frost: { g_three: 'forcefield', g_thumb: 'vortex', theme: 'ice', g_palm: 'frost', g_fist: 'charge', g_point: 'ray', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'frost', twoHand: 'arc', beamLen: 60, branches: 2, trail: 65 },
+    speed: { g_three: 'fingerarcs', g_thumb: 'whips', theme: 'gold', g_palm: 'trail', g_fist: 'charge', g_point: 'trail', g_peace: 'trail', g_pinch: 'sparks', g_rock: 'beam', twoHand: 'arc', beamLen: 55, branches: 3, trail: 85 },
+    cosmic: { g_three: 'blackhole', g_thumb: 'meteor', theme: 'void', g_palm: 'orb', g_fist: 'charge', g_point: 'ray', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'storm', twoHand: 'arc', beamLen: 60, branches: 3, trail: 80 },
+    gravity: { g_three: 'vortex', g_thumb: 'meteor', theme: 'abyss', g_palm: 'blackhole', g_fist: 'charge', g_point: 'ray', g_peace: 'forcefield', g_pinch: 'sparks', g_rock: 'whips', twoHand: 'ball', beamLen: 60, branches: 2, trail: 85 },
+    portal: { g_three: 'portal', g_thumb: 'meteor', theme: 'ember', g_palm: 'portal', g_fist: 'charge', g_point: 'beam', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'whips', twoHand: 'ball', beamLen: 60, branches: 3, trail: 72 },
+    tempest: { g_three: 'fingerarcs', g_thumb: 'meteor', theme: 'mint', g_palm: 'vortex', g_fist: 'charge', g_point: 'beam', g_peace: 'forcefield', g_pinch: 'sparks', g_rock: 'whips', twoHand: 'arc', beamLen: 75, branches: 4, trail: 80 },
+    chaos: { g_three: 'whips', g_thumb: 'portal', theme: 'crimson', g_palm: 'orb', g_fist: 'charge', g_point: 'beam', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'flame', twoHand: 'arc', beamLen: 65, branches: 4, trail: 75 }
   };
-  var GESTURES = ['palm', 'fist', 'point', 'peace', 'pinch', 'rock'];
-  var GNAME = { palm: 'Open palm', fist: 'Fist', point: 'Pointing', peace: 'Two fingers', pinch: 'Pinch', rock: 'Index + pinky', none: '' };
-  var FXNAME = { orb: 'Energy orb', charge: 'Charge', beam: 'Lightning', shield: 'Rune shield', sparks: 'Sparks', flame: 'Flame hands', ray: 'Power ray', storm: 'Storm hands', trail: 'Speed trail', frost: 'Frost spray', none: '' };
+  var GESTURES = ['palm', 'fist', 'point', 'peace', 'pinch', 'rock', 'three', 'thumb'];
+  var GNAME = { palm: 'Open palm', fist: 'Fist', point: 'Pointing', peace: 'Two fingers', pinch: 'Pinch', rock: 'Index + pinky', three: 'Three fingers', thumb: 'Thumbs up', none: '' };
+  var FXNAME = { orb: 'Energy orb', charge: 'Charge', beam: 'Lightning', shield: 'Rune shield', sparks: 'Sparks', flame: 'Flame hands', ray: 'Power ray', storm: 'Storm hands', trail: 'Speed trail', frost: 'Frost spray', portal: 'Spark portal', blackhole: 'Black hole', whips: 'Energy whips', meteor: 'Meteor rain', vortex: 'Tornado', forcefield: 'Force field', fingerarcs: 'Finger lightning', none: '' };
   var BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
   var DEFAULTS = { style: 'sorcerer', theme: 'emerald', color: '#39FF88', core: '#D9FFE8', intensity: 100, psize: 100, glow: 100, trail: 70, hueVar: 14,
-    g_palm: 'orb', g_fist: 'charge', g_point: 'beam', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'flame', twoHand: 'arc',
+    g_palm: 'orb', g_fist: 'charge', g_point: 'beam', g_peace: 'shield', g_pinch: 'sparks', g_rock: 'flame', g_three: 'portal', g_thumb: 'forcefield', twoHand: 'arc', clap: true,
     orbSize: 100, chargeTime: 1.2, launch: 100, burst: 100, beamLen: 60, branches: 3, hold: 2, smooth: 50,
     bg: 'camera', dark: 55, mirror: true, skeleton: false, labels: true, shake: true, sound: true, volume: 40, hands: 2 };
   var NUM = ['intensity', 'psize', 'glow', 'trail', 'hueVar', 'orbSize', 'chargeTime', 'launch', 'burst', 'beamLen', 'branches', 'hold', 'smooth', 'dark', 'volume', 'hands'];
@@ -46,7 +49,8 @@
     var g = 'none';
     if (pinch && f.middle + f.ring + f.pinky >= 2) g = 'pinch';
     else if (n === 4) g = 'palm';
-    else if (n === 0) g = 'fist';
+    else if (n === 0) g = P[4].y < Math.min(P[5].y, P[9].y) - scale * 0.35 && dist(P[4], P[5]) / scale > 0.5 ? 'thumb' : 'fist';
+    else if (f.index && f.middle && f.ring && n === 3) g = 'three';
     else if (f.index && n === 1) g = 'point';
     else if (f.index && f.middle && n === 2) g = 'peace';
     else if (f.index && f.pinky && n === 2) g = 'rock';
@@ -147,7 +151,8 @@
     var W = 1280, H = 720, aspect = 16 / 9, u = 1;
     var hands = {}, parts = [], shots = [], rings = [], spr = null, sound = new Sound();
     var tracker = null, loading = false, stream = null, lastVT = -1, lastTS = 0, alive = true, prevT = 0;
-    var shake = 0, flash = 0, noHandSince = 0, rec = null, recStart = 0, bursts = 0, launched = 0;
+    var shake = 0, flash = 0, noHandSince = 0, rec = null, recStart = 0, bursts = 0, launched = 0, meteors = [], claps = 0, lastClap = 0, prevPD = 0;
+    var ballH = { cx: 0, cy: 0, present: false, eff: 'orb', charge: 0, r: 0 };
 
     function status(t, kind) { statusEl.textContent = t; statusEl.setAttribute('data-kind', kind || ''); }
     function sprites() {
@@ -182,6 +187,20 @@
       if (st.shake) shake = Math.max(shake, 26 * u * Math.min(1.5, s));
       flash = Math.max(flash, 0.32 * Math.min(1, s));
       if (st.sound) sound.boom(Math.min(1, s));
+    }
+    function easeOut(t) { return 1 - Math.pow(1 - Math.min(1, t), 3); }
+    function whipStep(h, dt, now) {
+      if (!h.P) return; if (!h.whips) h.whips = {};
+      var N = 16, seg = h.scale * 0.17 * st.orbSize / 100, k = 1 - Math.pow(0.0008, dt);
+      h.tips.forEach(function (t, ti) {
+        var id = t[0]; if (!t[1]) { delete h.whips[id]; return; }
+        var tip = h.P[id], d = h.fdir[id] || [0, -1], c = h.whips[id];
+        if (!c) { c = h.whips[id] = []; for (var i = 0; i < N; i++) c.push({ x: tip.x + d[0] * seg * i, y: tip.y + d[1] * seg * i }); }
+        c[0].x = tip.x; c[0].y = tip.y;
+        for (var j = 1; j < N; j++) { var pv = c[j - 1], w = Math.sin(now / 160 - j * 0.55 + ti * 1.3) * seg * 0.9 * (j / N);
+          var tx = pv.x + d[0] * seg - d[1] * w, ty = pv.y + d[1] * seg + d[0] * w;
+          c[j].x += (tx - c[j].x) * k; c[j].y += (ty - c[j].y) * k; }
+      });
     }
     function orbR(h) { return h.scale * 0.34 * (0.35 + 0.65 * h.charge) * st.orbSize / 100; }
     function velocity(h) {
@@ -228,6 +247,7 @@
         var hx = P[9].x - P[0].x, hy = P[9].y - P[0].y, hl = Math.hypot(hx, hy) || 1;
         h.hdx += (hx / hl - h.hdx) * 0.5; h.hdy += (hy / hl - h.hdy) * 0.5; var hdl = Math.hypot(h.hdx, h.hdy) || 1; h.hdx /= hdl; h.hdy /= hdl;
         h.path.push([h.cx, h.cy, now]); while (h.path.length > 2 && now - h.path[0][2] > 420) h.path.shift();
+        h.fdir = {}; [[4, 3], [8, 7], [12, 11], [16, 15], [20, 19]].forEach(function (q) { var a = P[q[0]], b = P[q[1]], l = dist(a, b) || 1; h.fdir[q[0]] = [(a.x - b.x) / l, (a.y - b.y) / l]; });
         h.tips = [[4, true], [8, c.f.index], [12, c.f.middle], [16, c.f.ring], [20, c.f.pinky]];
         h.hist.push({ x: h.cx, y: h.cy, t: now }); while (h.hist.length > 2 && now - h.hist[0].t > 150) h.hist.shift();
       });
@@ -237,9 +257,19 @@
 
     // ---- one step of the simulation
     function step(dt, now) {
-      var keys = Object.keys(hands), palms = [], hum = 0, pitch = 0, crackle = 0;
+      var keys = Object.keys(hands), hum = 0, pitch = 0, crackle = 0;
+      var live = keys.filter(function (k) { return k !== 'mouse' && hands[k].present; }).map(function (k) { return hands[k]; });
+      var palms = live.filter(function (h) { return h.gesture === 'palm'; }), ballOn = st.twoHand === 'ball' && palms.length >= 2;
+      // a clap: two hands come together fast
+      if (live.length >= 2) {
+        var A0 = live[0], B0 = live[1], pd = Math.hypot(A0.cx - B0.cx, A0.cy - B0.cy), sc = (A0.scale + B0.scale) / 2;
+        if (st.clap && prevPD && (prevPD - pd) / Math.max(dt, 0.001) > W * 0.9 && pd < sc * 1.5 && now - lastClap > 700) {
+          lastClap = now; claps++; burst((A0.cx + B0.cx) / 2, (A0.cy + B0.cy) / 2, 1.35); }
+        prevPD = pd;
+      } else prevPD = 0;
       keys.forEach(function (k) {
         var h = hands[k], eff = !h.present ? 'none' : h.forced || st['g_' + h.gesture] || 'none';
+        if (ballOn && palms.indexOf(h) >= 0) { eff = 'none'; if (h.eff === 'orb') h.charge = 0; }
         if (eff !== h.eff) { leave(h, h.eff); h.eff = eff; h.effT = now; h.appear = 0; if (eff === 'orb' || eff === 'charge') h.charge = 0; }
         h.appear = Math.min(1, h.appear + dt / 0.35);
         var i, n, a;
@@ -249,7 +279,6 @@
           for (i = 0; i < n; i++) { a = Math.random() * 6.283; var rr = r * rnd(2.2, 3.6), tv = W * rnd(0.22, 0.4);
             spawn(h.cx + Math.cos(a) * rr, h.cy + Math.sin(a) * rr, -Math.sin(a) * tv, Math.cos(a) * tv, 1.2, rnd(4, 9), col(), { h: h, seek: W * 1.7, kill: r * 0.55, drag: 0.6 }); }
           hum = Math.max(hum, 0.4 + h.charge * 0.6); pitch = Math.max(pitch, h.charge);
-          if (h.present && !h.forced && h.gesture === 'palm') palms.push(h);
         } else if (eff === 'charge') {
           h.charge = Math.min(1, h.charge + dt / st.chargeTime);
           n = many(280, dt);
@@ -296,6 +325,37 @@
             spawn(h.cx + h.hdx * h.scale * 0.6, h.cy + h.hdy * h.scale * 0.6, Math.cos(aa) * fv, Math.sin(aa) * fv, rnd(0.55, 1.1), mist ? rnd(14, 26) : rnd(6, 12), mist ? col() : spr.shard, mist ? { drag: 2.4, shrink: false } : { drag: 1.1, rot: aa + rnd(-0.3, 0.3), g: W * 0.12 }); }
           hum = Math.max(hum, 0.25); pitch = Math.max(pitch, 0.8); crackle = Math.max(crackle, 0.45);
         }
+        else if (eff === 'portal') {
+          var PR = h.scale * 2.1 * st.orbSize / 100 * easeOut(h.appear); h.portalR = PR; n = many(560, dt);
+          for (i = 0; i < n; i++) { a = Math.random() * 6.283; var q2 = rnd(0.96, 1.04), tv2 = W * rnd(0.15, 0.45);
+            spawn(h.cx + Math.cos(a) * PR * q2, h.cy + Math.sin(a) * PR * q2, -Math.sin(a) * tv2 + Math.cos(a) * W * 0.05, Math.cos(a) * tv2 + Math.sin(a) * W * 0.05, rnd(0.25, 0.55), rnd(2, 4.5), Math.random() < 0.5 ? spr.core : col(), { drag: 1.2, shrink: true }); }
+          crackle = Math.max(crackle, 0.55); hum = Math.max(hum, 0.3); pitch = Math.max(pitch, 0.5);
+        } else if (eff === 'blackhole') {
+          var BR = h.scale * 0.42 * st.orbSize / 100 * (0.4 + 0.6 * easeOut(h.appear)); h.bhR = BR; n = many(280, dt);
+          for (i = 0; i < n; i++) { a = Math.random() * 6.283; var br2 = BR * rnd(3, 5.5), tv3 = W * rnd(0.3, 0.5);
+            spawn(h.cx + Math.cos(a) * br2, h.cy + Math.sin(a) * br2 * 0.55, -Math.sin(a) * tv3, Math.cos(a) * tv3 * 0.55, 2.2, rnd(3, 7), col(), { h: h, seek: W * 1.1, kill: BR * 0.9, drag: 0.3 }); }
+          hum = Math.max(hum, 0.9);
+        } else if (eff === 'whips') {
+          whipStep(h, dt, now); n = many(60, dt);
+          Object.keys(h.whips).forEach(function (t) { var c2 = h.whips[t], e2 = c2[c2.length - 1]; for (var j = 0; j < n; j++) spawn(e2.x, e2.y, rnd(-1, 1) * W * 0.06, rnd(-1, 1) * W * 0.06, rnd(0.2, 0.45), rnd(2, 5), spr.core, { drag: 2 }); });
+          crackle = Math.max(crackle, 0.3); hum = Math.max(hum, 0.25); pitch = Math.max(pitch, 0.9);
+        } else if (eff === 'meteor') {
+          var mlen = W * st.beamLen / 100, mx2 = Math.max(W * 0.05, Math.min(W * 0.95, h.tx + h.dx * mlen)), my2 = Math.max(H * 0.2, Math.min(H * 0.95, h.ty + h.dy * mlen));
+          h.target = [mx2, my2]; h.metT = (h.metT || 0) - dt;
+          if (h.metT <= 0) { h.metT = 0.3 / Math.sqrt(st.intensity / 100);
+            meteors.push({ x: mx2 + rnd(-0.4, 0.4) * W, y: -H * 0.08, tx: mx2 + rnd(-1, 1) * 30 * u, ty: my2 + rnd(-1, 1) * 30 * u, sp: W * rnd(1.2, 1.7), r: rnd(9, 15) * u }); }
+          hum = Math.max(hum, 0.2); pitch = Math.max(pitch, 0.3);
+        } else if (eff === 'vortex') {
+          n = many(320, dt);
+          for (i = 0; i < n; i++) spawn(h.cx, h.cy, 0, 0, rnd(1.1, 1.8), rnd(3, 8), Math.random() < 0.3 ? spr.core : col(), { vt: { h: h, a: Math.random() * 6.283, w: rnd(5, 8), base: h.cy, oy: h.cy, rise: H * rnd(0.3, 0.55), r0: h.scale * 0.2 * st.orbSize / 100 } });
+          crackle = Math.max(crackle, 0.25); hum = Math.max(hum, 0.45); pitch = Math.max(pitch, 0.7);
+        } else if (eff === 'forcefield') {
+          h.ffR = h.scale * 2.6 * st.orbSize / 100 * easeBack(h.appear); hum = Math.max(hum, 0.3); pitch = Math.max(pitch, 0.35);
+        } else if (eff === 'fingerarcs') {
+          crackle = Math.max(crackle, 1);
+          if (h.P) h.tips.forEach(function (t) { if (t[1] && Math.random() < 0.4) { var p2 = h.P[t[0]]; spawn(p2.x, p2.y, rnd(-1, 1) * W * 0.1, rnd(-1, 1) * W * 0.1, rnd(0.15, 0.3), rnd(2, 4), spr.core, { drag: 3 }); } });
+        }
+        if (eff !== 'whips') h.whips = null;
         if (eff !== 'ray') h.ray = null;
         if (eff !== 'beam') h.beam = null;
         if (!h.present && k !== 'mouse' && now - h.last > 3000) delete hands[k];
@@ -303,6 +363,25 @@
       // two open hands: lightning arcs between them
       st._arc = null;
       if (st.twoHand === 'arc' && palms.length >= 2) { st._arc = [palms[0], palms[1]]; crackle = Math.max(crackle, 1); }
+      // two open hands: an energy ball grows between them; drop your hands to release it
+      if (ballOn) {
+        var P0 = palms[0], P1 = palms[1], bd = Math.hypot(P0.cx - P1.cx, P0.cy - P1.cy);
+        ballH.present = true; ballH.cx = (P0.cx + P1.cx) / 2; ballH.cy = (P0.cy + P1.cy) / 2; ballH.charge = Math.min(1, ballH.charge + dt / st.chargeTime);
+        ballH.r = Math.max(10 * u, bd * 0.2 * (0.4 + 0.6 * ballH.charge) * st.orbSize / 100); ballH.ends = [P0, P1];
+        var bn = many(300, dt);
+        for (var bi = 0; bi < bn; bi++) { var ba = Math.random() * 6.283, brr = ballH.r * rnd(2, 3.4), btv = W * rnd(0.25, 0.4);
+          spawn(ballH.cx + Math.cos(ba) * brr, ballH.cy + Math.sin(ba) * brr, -Math.sin(ba) * btv, Math.cos(ba) * btv, 1.2, rnd(4, 9), col(), { h: ballH, seek: W * 1.8, kill: ballH.r * 0.55, drag: 0.6 }); }
+        hum = Math.max(hum, 0.5 + ballH.charge * 0.5); pitch = Math.max(pitch, ballH.charge * 1.2); crackle = Math.max(crackle, 0.6);
+      } else if (ballH.present) { ballH.present = false; if (ballH.charge > 0.35) burst(ballH.cx, ballH.cy, ballH.charge * 1.5); ballH.charge = 0; }
+      // meteors
+      meteors = meteors.filter(function (m) {
+        var dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy) || 1, st2 = m.sp * dt;
+        if (d <= st2) { burst(m.tx, m.ty, 0.4); return false; }
+        m.x += dx / d * st2; m.y += dy / d * st2; m.dx = dx / d; m.dy = dy / d;
+        var mn = many(200, dt);
+        for (var mi = 0; mi < mn; mi++) spawn(m.x + rnd(-1, 1) * m.r * 0.5, m.y + rnd(-1, 1) * m.r * 0.5, -m.dx * W * rnd(0.05, 0.2) + rnd(-1, 1) * W * 0.03, -m.dy * W * rnd(0.05, 0.2) + rnd(-1, 1) * W * 0.03, rnd(0.25, 0.55), rnd(5, 11), Math.random() < 0.35 ? spr.core : col(), { shrink: true, drag: 1.5 });
+        return true;
+      });
       // thrown orbs
       shots = shots.filter(function (s) {
         s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt;
@@ -313,8 +392,14 @@
         return true;
       });
       // particles
+      var holes = []; keys.forEach(function (k) { var h = hands[k]; if (h && h.present && h.eff === 'blackhole' && h.bhR) holes.push(h); });
       for (var i = parts.length - 1; i >= 0; i--) {
         var p = parts[i];
+        if (p.vt) { var v = p.vt; v.a += v.w * dt; v.oy -= v.rise * dt; var rad = v.r0 + (v.base - v.oy) * 0.42;
+          p.x = v.h.cx + Math.cos(v.a) * rad; p.y = v.oy + Math.sin(v.a) * rad * 0.22; p.life -= dt;
+          if (p.life <= 0) { parts[i] = parts[parts.length - 1]; parts.pop(); } continue; }
+        for (var hi = 0; hi < holes.length; hi++) { var ho = holes[hi]; if (p.h === ho) continue; var hx2 = ho.cx - p.x, hy2 = ho.cy - p.y, hd = Math.hypot(hx2, hy2) || 1;
+          if (hd < ho.bhR * 9) { var pull = W * 2.2 * ho.bhR * 2 / (hd + ho.bhR); p.vx += hx2 / hd * pull * dt; p.vy += hy2 / hd * pull * dt; if (hd < ho.bhR * 0.85) p.life = 0; } }
         if (p.h) { var dx = p.h.cx - p.x, dy = p.h.cy - p.y, d = Math.hypot(dx, dy) || 1;
           if (!p.h.present || (p.h.eff !== 'orb' && p.h.eff !== 'charge')) { p.h = null; p.life = Math.min(p.life, 0.35); }
           else { p.vx += dx / d * p.seek * dt; p.vy += dy / d * p.seek * dt; if (d < p.kill) p.life = 0; } }
@@ -371,6 +456,39 @@
       x.strokeStyle = rgba(spr.c, 0.5); x.lineWidth = w * 1.8; line(x, R);
       x.strokeStyle = rgba(spr.k, 0.95); x.lineWidth = w * 0.7; line(x, R);
       glow(x, spr.col[2], R[0], R[1], w * 6 * g, 0.85); glow(x, spr.white, R[0], R[1], w * 2.2, 1);
+    }
+    function portal(x, cx, cy, R, now) {
+      x.save(); x.globalCompositeOperation = 'source-over';
+      var g = x.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, 'rgba(0,0,0,.6)'); g.addColorStop(0.8, rgba(spr.c.map(function (v) { return Math.round(v * 0.15); }), 0.5)); g.addColorStop(1, rgba(spr.c, 0));
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R, 0, 6.283); x.fill();
+      x.globalCompositeOperation = 'lighter'; x.lineCap = 'round';
+      for (var i = 0; i < 7; i++) { var a = now / 1000 * (3 + i * 0.4) + i * 0.9, rr = R * rnd(0.97, 1.03);
+        x.strokeStyle = rgba(i % 2 ? spr.k : spr.c, 0.75); x.lineWidth = rnd(1.5, 3.5) * u; x.beginPath(); x.arc(cx, cy, rr, a, a + rnd(0.8, 2.2)); x.stroke(); }
+      glow(x, spr.col[2], cx, cy, R * 1.25 * st.glow / 100, 0.25);
+      x.restore();
+    }
+    function blackhole(x, cx, cy, R, now) {
+      x.save(); x.globalCompositeOperation = 'lighter'; glow(x, spr.col[2], cx, cy, R * 3.4 * st.glow / 100, 0.6); glow(x, spr.core, cx, cy, R * 1.6, 0.6);
+      x.globalCompositeOperation = 'source-over'; var g = x.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, '#000'); g.addColorStop(0.85, '#000'); g.addColorStop(1, 'rgba(0,0,0,.6)');
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, R, 0, 6.283); x.fill();
+      x.globalCompositeOperation = 'lighter'; x.strokeStyle = rgba(spr.k, 0.85 + Math.random() * 0.15); x.lineWidth = 2.4 * u; x.beginPath(); x.arc(cx, cy, R * 1.04, 0, 6.283); x.stroke();
+      x.strokeStyle = rgba(spr.c, 0.5); x.lineWidth = 1.4 * u; x.beginPath(); x.ellipse(cx, cy, R * 2.3, R * 0.55, 0, 0, 6.283); x.stroke();
+      x.restore();
+    }
+    function forcefield(x, cx, cy, R, now) {
+      x.save(); x.translate(cx, cy); x.beginPath(); x.arc(0, 0, R, 0, 6.283); x.save(); x.clip();
+      var g = x.createRadialGradient(0, 0, R * 0.2, 0, 0, R); g.addColorStop(0, rgba(spr.c, 0.02)); g.addColorStop(1, rgba(spr.c, 0.22)); x.fillStyle = g; x.fillRect(-R, -R, R * 2, R * 2);
+      var hs = R * 0.17, hw = hs * Math.sqrt(3), band = ((now / 900) % 2.6 - 1.3) * R; x.lineWidth = 1.3 * u;
+      for (var row = -8; row <= 8; row++) for (var c = -8; c <= 8; c++) {
+        var hx = c * hw + (row % 2 ? hw / 2 : 0), hy = row * hs * 1.5; if (Math.hypot(hx, hy) > R + hs) continue;
+        var al = 0.12 + 0.55 * Math.max(0, 1 - Math.abs(hy - band) / (R * 0.28));
+        x.strokeStyle = rgba(spr.k, al); x.beginPath();
+        for (var v = 0; v < 6; v++) { var an = Math.PI / 6 + v * Math.PI / 3; x.lineTo(hx + Math.cos(an) * hs * 0.92, hy + Math.sin(an) * hs * 0.92); }
+        x.closePath(); x.stroke(); }
+      x.restore();
+      x.strokeStyle = rgba(spr.c, 0.3); x.lineWidth = 10 * u * st.glow / 100; x.beginPath(); x.arc(0, 0, R, 0, 6.283); x.stroke();
+      x.strokeStyle = rgba(spr.k, 0.9); x.lineWidth = 2.2 * u; x.stroke();
+      x.restore();
     }
     function line(x, R) { x.beginPath(); x.moveTo(R[0], R[1]); x.lineTo(R[2], R[3]); x.stroke(); }
     function ring(x, r, lw) { x.lineWidth = lw; x.beginPath(); x.arc(0, 0, r, 0, 6.283); x.stroke(); }
@@ -433,6 +551,15 @@
         if (h.eff === 'charge' && h.charge > 0.6 && Math.random() < h.charge - 0.45) { var an = Math.random() * 6.283, l = h.scale * rnd(0.8, 1.6);
           drawBolt(fctx, bolt(h.cx, h.cy, h.cx + Math.cos(an) * l, h.cy + Math.sin(an) * l, l * 0.35, 4 * u), 1.4 * u, 0.9); }
       });
+      Object.keys(hands).forEach(function (k) { var h = hands[k];
+        if (h.eff === 'whips' && h.whips) Object.keys(h.whips).forEach(function (t) { var c3 = h.whips[t];
+          drawBolt(fctx, c3.map(function (q) { return [q.x, q.y]; }), 2.6 * u, 0.9); });
+        if (h.eff === 'fingerarcs' && h.P) { var ext = h.tips.filter(function (t) { return t[1]; }).map(function (t) { return h.P[t[0]]; });
+          for (var e2 = 1; e2 < ext.length; e2++) if (Math.random() < 0.85) { var A1 = ext[e2 - 1], B1 = ext[e2], l3 = Math.hypot(B1.x - A1.x, B1.y - A1.y);
+            drawBolt(fctx, bolt(A1.x, A1.y, B1.x, B1.y, l3 * 0.5, 3 * u), 1.5 * u, 1); }
+          ext.forEach(function (q) { if (Math.random() < 0.3) drawBolt(fctx, bolt(q.x, q.y, h.cx, h.cy, h.scale * 0.4, 3 * u), 1.1 * u, 0.7); }); }
+      });
+      if (ballH.present && ballH.ends) ballH.ends.forEach(function (e3) { if (Math.random() < 0.8) lightning(fctx, e3.cx, e3.cy, ballH.cx, ballH.cy, 1.6 * u, 1); });
       if (st._arc) { var A = st._arc[0], B = st._arc[1]; for (var b = 0; b < 3; b++) lightning(fctx, A.cx, A.cy, B.cx, B.cy, (b ? 1.3 : 2.4) * u, 1); }
       ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(fx, 0, 0);
       // crisp layer: orbs, shields, charge glow, rings, flash
@@ -445,6 +572,15 @@
         else if (h.eff === 'ray' && h.ray) ray(ctx, h.ray, now);
         else if (h.eff === 'frost') glow(ctx, spr.col[2], h.cx + h.hdx * h.scale * 0.6, h.cy + h.hdy * h.scale * 0.6, h.scale * 0.9 * st.glow / 100, 0.7);
       });
+      Object.keys(hands).forEach(function (k) { var h = hands[k];
+        if (h.eff === 'portal' && h.portalR) portal(ctx, h.cx, h.cy, h.portalR, now);
+        else if (h.eff === 'blackhole' && h.bhR) blackhole(ctx, h.cx, h.cy, h.bhR, now);
+        else if (h.eff === 'forcefield' && h.ffR) forcefield(ctx, h.cx, h.cy, h.ffR, now);
+        else if (h.eff === 'meteor' && h.target) { var tg = h.target; ctx.strokeStyle = rgba(spr.c, 0.35); ctx.lineWidth = 2 * u; ctx.setLineDash([6 * u, 8 * u]);
+          ctx.beginPath(); ctx.arc(tg[0], tg[1], 26 * u + Math.sin(now / 120) * 3 * u, 0, 6.283); ctx.stroke(); ctx.setLineDash([]); glow(ctx, spr.core, h.tx, h.ty, 14 * u, 0.7); }
+      });
+      if (ballH.present) orb(ctx, ballH.cx, ballH.cy, ballH.r, ballH.charge, now);
+      meteors.forEach(function (m) { glow(ctx, spr.col[2], m.x, m.y, m.r * 4 * st.glow / 100, 0.8); glow(ctx, spr.core, m.x, m.y, m.r * 1.6, 1); glow(ctx, spr.white, m.x, m.y, m.r * 0.7, 1); });
       shots.forEach(function (s) { orb(ctx, s.x, s.y, s.r, s.charge, now); });
       rings.forEach(function (r) { var a = r.life / r.max; ctx.strokeStyle = rgba(spr.k, 0.9 * a); ctx.lineWidth = r.w * a + 1; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, 6.283); ctx.stroke();
         ctx.strokeStyle = rgba(spr.c, 0.35 * a); ctx.lineWidth = r.w * 3 * a; ctx.stroke(); });
@@ -454,7 +590,7 @@
       if (!rec) {
         Object.keys(hands).forEach(function (k) { var h = hands[k]; if (!h.present || k === 'mouse' || !h.P) return;
           if (st.skeleton) skeleton(ctx, h.P);
-          if (st.labels && h.gesture !== 'none') { var fxn = FXNAME[st['g_' + h.gesture]] || ''; pill(ctx, GNAME[h.gesture] + (fxn ? ' · ' + fxn : ''), h.P[0].x, Math.min(H - 20 * u, h.P[0].y + 34 * u)); }
+          if (st.labels && h.gesture !== 'none') { var fxn = ballH.present && h.gesture === 'palm' ? 'Energy ball' : FXNAME[st['g_' + h.gesture]] || ''; pill(ctx, GNAME[h.gesture] + (fxn ? ' · ' + fxn : ''), h.P[0].x, Math.min(H - 20 * u, h.P[0].y + 34 * u)); }
         });
         if (stream && noHandSince && now - noHandSince > 1200) pill(ctx, 'Show your hands to the camera', W / 2, H - 40 * u);
       } else {
@@ -601,7 +737,7 @@
     root._anvFeed = function (list, now) { process(list, now == null ? performance.now() : now); };
     root._anvState = st;
     root._anvStats = function () { var e = {}; Object.keys(hands).forEach(function (k) { e[k] = { gesture: hands[k].gesture, eff: hands[k].eff, charge: +hands[k].charge.toFixed(2) }; });
-      return { particles: parts.length, shots: shots.length, rings: rings.length, bursts: bursts, launched: launched, arc: !!st._arc, hands: e }; };
+      return { particles: parts.length, shots: shots.length, rings: rings.length, bursts: bursts, launched: launched, arc: !!st._arc, ball: ballH.present ? +ballH.charge.toFixed(2) : 0, meteors: meteors.length, claps: claps, hands: e }; };
     root._anvSize = function () { return [W, H]; };
 
     sprites(); setAspect(window.innerWidth < 600 ? 3 / 4 : 16 / 9); sync();
